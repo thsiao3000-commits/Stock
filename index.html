@@ -169,6 +169,9 @@
   .alertChip { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 1px 4px 1px 8px; border: 1px solid var(--border); border-radius: 99px; color: var(--text); white-space: nowrap; }
   .alertChip button { border: none; padding: 0 4px; min-height: 0; font-size: .8rem; color: var(--muted); }
   #planAlertRow { align-items: center; margin: 0 0 12px; }
+  .grid.cashGrid { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 10px; align-items: end; }
+  .cashGrid input { width: 100%; min-width: 0; }
+  #cashLedgerBody td.l:nth-child(2) { white-space: normal; }
   .rebIn { width: 64px; padding: 4px 6px; text-align: right; margin-right: 4px; }
   /* 資產配置環圈圖 */
   .alloc { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
@@ -411,6 +414,48 @@
   <section id="allocBox">
     <h2>資產配置</h2>
     <div id="allocBody"></div>
+  </section>
+  <!-- ── 可運用資金（現金餘額；與交易紀錄連動、可提供給 AI） ── -->
+  <section id="cashBox">
+    <h2>可運用資金</h2>
+    <div id="cashList"></div>
+    <div id="cashWarn" class="status error" style="display:none"></div>
+    <details class="hintFold" id="cashEdit" style="margin-top:10px">
+      <summary>設定餘額／重新對帳</summary>
+      <div class="grid cashGrid">
+        <label class="field">台幣現金餘額
+          <input id="cash_amt_TWD" type="number" step="any" min="0" placeholder="留空＝不提供" inputmode="decimal">
+        </label>
+        <label class="field">餘額日期
+          <input id="cash_date_TWD" type="date">
+        </label>
+        <label class="field">保留金額（不動用）
+          <input id="cash_rsv_TWD" type="number" step="any" min="0" placeholder="0" inputmode="decimal">
+        </label>
+      </div>
+      <div class="grid cashGrid">
+        <label class="field">美元現金餘額
+          <input id="cash_amt_USD" type="number" step="any" min="0" placeholder="留空＝不提供" inputmode="decimal">
+        </label>
+        <label class="field">餘額日期
+          <input id="cash_date_USD" type="date">
+        </label>
+        <label class="field">保留金額（不動用）
+          <input id="cash_rsv_USD" type="number" step="any" min="0" placeholder="0" inputmode="decimal">
+        </label>
+      </div>
+      <div class="row">
+        <button id="cashSaveBtn" class="primary">儲存</button>
+        <span id="cashStatus" class="hint"></span>
+      </div>
+      <div class="hint" style="margin-top:6px; line-height:1.7">填你<b>願意拿來投資</b>的現金在「餘額日期」那天的金額（不必是全部存款）。留空＝不提供，AI 的建議與先前相同；填 0＝目前沒有現金可動用，AI 會改以「賣出換股」的方式給建議。餘額日期<b>之後</b>的買進、賣出、股息與債息會自動加減；補登更早的舊交易不影響餘額。帳面與實際不符時，在這裡填入實際餘額重新對帳即可。</div>
+    </details>
+    <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:.9rem"><input id="cashAiChk" type="checkbox" checked> 提供給 AI（寫進個股分析與投資組合總評的 Prompt）</label>
+    <details class="hintFold" id="cashLedgerBox" style="display:none">
+      <summary id="cashLedgerSum">餘額變動明細</summary>
+      <div class="tableScroll" style="margin-top:6px"><table><thead><tr><th class="l">日期</th><th class="l">項目</th><th>金額</th></tr></thead><tbody id="cashLedgerBody"></tbody></table></div>
+    </details>
+    <div class="hint" style="margin-top:8px; line-height:1.7">可運用資金＝現金餘額−保留金額，只存在本機瀏覽器（隨 JSON 備份）；不計入總市值、XIRR 與淨值曲線。台幣與美元分開記，跨幣別買進需自行換匯。</div>
   </section>
   <!-- ── 股息行事曆與提醒 ── -->
   <section id="calBox">
@@ -730,8 +775,9 @@
       <tbody id="rebBody"></tbody>
     </table></div></div>
     <label style="display:flex; align-items:center; gap:8px; margin-top:12px; font-size:.9rem"><input id="rebNoSell" type="checkbox"> 只用新資金補足、不賣出</label>
+    <label id="rebUseCashWrap" style="display:none; align-items:center; gap:8px; margin-top:8px; font-size:.9rem"><input id="rebUseCash" type="checkbox"> <span id="rebUseCashLbl">把可運用資金一併投入</span></label>
     <div id="rebNote" class="hint" style="margin-top:6px"></div>
-    <div class="hint" style="margin-top:6px; line-height:1.7">以換算台幣的市值計。目標比例自訂並隨 JSON 備份；改過目標後，試算結果會一併寫進「投資組合總評」的 Prompt。</div>
+    <div class="hint" style="margin-top:6px; line-height:1.7">以換算台幣的市值計。目標比例自訂並隨 JSON 備份；改過目標或勾選後，試算結果會一併寫進「投資組合總評」的 Prompt。在「總覽」設定可運用資金後，可勾選把它一併投入試算。</div>
   </section>
   <!-- ── 稅務／二代健保試算 ── -->
   <section id="taxBox">
@@ -969,7 +1015,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'v2.9.0';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
+const APP_VERSION = 'v2.10.0';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
 const $  = id => document.getElementById(id);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1666,25 +1712,74 @@ function normTargets(t) {
 }
 // cur：各市場目前市值（台幣）；targets：目標 %（合計需為 100）；noSell：只用新資金補足、不賣出
 // → { ok, reason, total, sumT, newCash, rows:[{market,cur,curPct,tgtPct,delta}] }（delta 正＝買、負＝賣）
-function rebalance(cur, targets, noSell) {
+function rebalance(cur, targets, noSell, cash) {
   const t = normTargets(targets);
+  const C = Number.isFinite(+cash) && +cash > 0 ? +cash : 0;   // 要一併投入的可運用資金（台幣）；0＝不納入
   const c = {}; let total = 0;
   for (const m of REB_MARKETS) { c[m] = Math.max(0, +(cur && cur[m]) || 0); total += c[m]; }
   const sumT = REB_MARKETS.reduce((s, m) => s + t[m], 0);
   const rows = REB_MARKETS.map(m => ({ market: m, cur: c[m], curPct: total > 0 ? c[m] / total * 100 : 0, tgtPct: t[m], delta: null }));
-  if (!(total > 0)) return { ok: false, reason: 'empty', total, sumT, newCash: 0, rows };
-  if (Math.abs(sumT - 100) > 0.01) return { ok: false, reason: 'sum', total, sumT, newCash: 0, rows };
-  let newCash = 0;
+  const fail = (reason, extra) => ({ ok: false, reason, total, sumT, newCash: 0, cash: C, short: 0, partial: false, rows, ...extra });
+  if (!(total > 0)) return fail('empty');
+  if (Math.abs(sumT - 100) > 0.01) return fail('sum');
+  let newCash = 0;   // 只買不賣要達標所需的資金
   if (noSell) {
     for (const m of REB_MARKETS) {
       if (c[m] <= 0) continue;
-      if (t[m] <= 0) return { ok: false, reason: 'nosell', total, sumT, newCash: 0, rows, market: m };   // 目標 0% 但有部位：不賣出就到不了
+      if (t[m] <= 0) return fail('nosell', { market: m });   // 目標 0% 但有部位：不賣出就到不了
       newCash = Math.max(newCash, c[m] / (t[m] / 100) - total);
     }
   }
-  const base = total + newCash;
-  for (const r of rows) { const d = base * r.tgtPct / 100 - r.cur; r.delta = Math.abs(d) < 0.5 ? 0 : d; }
-  return { ok: true, reason: '', total, sumT, newCash, rows };
+  const fix = d => Math.abs(d) < 0.5 ? 0 : d;
+  // 只買不賣、但可運用資金不夠達標：把現有資金依各市場的缺口比例買進（比例仍會偏離目標）
+  if (noSell && C > 0 && C < newCash - 0.5) {
+    const gap = rows.map(r => Math.max(0, (total + C) * r.tgtPct / 100 - r.cur)), G = gap.reduce((s, v) => s + v, 0);
+    rows.forEach((r, i) => { r.delta = fix(G > 0 ? gap[i] * C / G : 0); });
+    return { ok: true, reason: '', total, sumT, newCash, cash: C, short: newCash - C, partial: true, rows };
+  }
+  const base = total + (C > 0 ? C : newCash);   // 有納入資金就全數投入；沒有則照舊（只買不賣時以所需資金為準）
+  for (const r of rows) r.delta = fix(base * r.tgtPct / 100 - r.cur);
+  return { ok: true, reason: '', total, sumT, newCash, cash: C, short: 0, partial: false, rows };
+}
+// ── 可運用資金 ──
+// 現金餘額＝使用者填的「某日餘額」（基準）＋基準之後的買進／賣出／股息／債息現金流；每次都重新推導、不逐筆改餘額，
+// 所以補登基準日之前的舊交易不影響餘額，編輯或刪除交易也會自動算對。
+const CASH_CCYS = ['TWD', 'USD'];
+const CASH_NAME = { TWD: '台幣', USD: '美元' };
+// 設定值正規化：amt 為 null＝未設定（不追蹤、也不會提供給 AI）；0 是有效餘額（代表沒有現金可動用）
+function normCash(c) {
+  const o = { ai: !c || c.ai !== false };
+  for (const k of CASH_CCYS) {
+    const s = (c && c[k]) || {}, amt = s.amt === '' || s.amt == null ? NaN : Number(s.amt), rsv = Number(s.reserve);
+    const set = Number.isFinite(amt) && /^\d{4}-\d{2}-\d{2}$/.test(s.date || '');
+    o[k] = { amt: set ? amt : null, date: set ? s.date : '', ts: set && +s.ts > 0 ? +s.ts : 0, reserve: Number.isFinite(rsv) && rsv > 0 ? rsv : 0 };
+  }
+  return o;
+}
+// 交易 id（uid()）前段是建立時間（36 進位毫秒）；範例資料等其他格式回 0
+function idTime(id) {
+  const n = parseInt(String(id || '').slice(0, -5), 36);
+  return n > 1.5e12 && n < 4e12 ? n : 0;
+}
+// 這筆現金流算不算進餘額：交易日在基準日之後才算；同一天的，要在「設定餘額之後」才登錄的才算
+function cashCounts(f, base) { return f.date > base.date || (f.date === base.date && (f.created || 0) > base.ts); }
+// base：normCash 的單一幣別；flows：[{ date, amount, kind:'buy'|'sell'|'div'|'coupon'|'redeem', label, created }]（同幣別；買進為負）
+// → { set, balance, avail（扣掉保留金額、不小於 0）, reserve, net, buy, sell, income, negative, items（新的在前） }
+function cashLedger(base, flows, today) {
+  const reserve = base ? base.reserve || 0 : 0;
+  if (!base || base.amt == null) return { set: false, balance: null, avail: null, reserve, net: 0, buy: 0, sell: 0, income: 0, negative: false, items: [] };
+  const items = (flows || []).filter(f => f && Number.isFinite(f.amount) && f.amount !== 0 && (!today || f.date <= today) && cashCounts(f, base))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const r2 = v => Math.round(v * 100) / 100;
+  let buy = 0, sell = 0, income = 0;
+  for (const f of items) { if (f.kind === 'buy') buy += f.amount; else if (f.kind === 'sell' || f.kind === 'redeem') sell += f.amount; else income += f.amount; }
+  const net = r2(buy + sell + income), balance = r2(base.amt + net);
+  return { set: true, balance, avail: Math.max(0, r2(balance - reserve)), reserve, net, buy: r2(buy), sell: r2(sell), income: r2(income), negative: balance < 0, items };
+}
+// 資金上限換算成股數：feePct＝買進手續費率 %（台股）；回傳整數股
+function cashMaxShares(avail, price, feePct) {
+  if (!(avail > 0) || !(price > 0)) return 0;
+  return Math.max(0, Math.floor(avail / (price * (1 + (+feePct || 0) / 100)) + 1e-9));
 }
 // ── 稅務／二代健保試算 ──
 // 預設值查證於 2026-11-11：補充保費 2.11%、單筆達 2 萬起扣、單次上限 1,000 萬（年度結算改革已暫緩）；
@@ -2092,13 +2187,115 @@ function renderSummary() {
       `<td>${mvT > 0 ? (g.mv / mvT * 100).toFixed(1) + '%' : '—'}</td></tr>`;
   }).join('');
   renderAlloc();
+  renderCash();
   updateTableShadows();
 }
 
+// 匯率到手後重繪：總覽（含可運用資金）與再平衡試算都要用匯率換算美元部位
+function afterFX() { renderSummary(); renderRebalance(); }
 function mvByMarket() {   // 各市場市值（換算台幣；缺匯率的外幣部位不計）
   const by = { tw: 0, us: 0, bond: 0 };
   for (const p of db.positions) { const c = computeRow(p), mv = toTWD(c.mv ?? c.cost, posCcy(p)); if (mv != null) by[p.market] += mv; }
   return by;
+}
+/* ── 可運用資金 ── */
+// 各幣別的交易現金流（買進為負）；pid＝所屬持倉、created＝登錄時間（由交易 id 還原，同日交易用）
+function cashFlowsByCcy() {
+  const out = { TWD: [], USD: [] }, today = todayISO();
+  for (const p of db.positions) {
+    const list = out[posCcy(p)];
+    if (!list) continue;   // 其他幣別的債券不追蹤
+    const name = p.symbol + (p.market !== 'bond' && p.name ? ' ' + p.name : '');
+    if (p.market === 'bond') {
+      const b = p.bond, c = computeBond(p);
+      list.push({ pid: p.id, date: b.buyDate, kind: 'buy', label: `${name} 買進`, created: idTime(p.id), amount: -(b.face * b.buyPricePct / 100 + (b.fee || 0) + (b.accruedPaid || 0)) });
+      couponDates(b).filter(d => d <= today).forEach(d => list.push({ pid: p.id, date: d, kind: 'coupon', label: `${name} 配息`, created: 0, amount: c.couponAmt }));
+      if (c.matured) list.push({ pid: p.id, date: b.maturity, kind: 'redeem', label: `${name} 到期還本`, created: 0, amount: b.face });
+      continue;
+    }
+    for (const t of (p.txs || [])) {
+      const f = { pid: p.id, date: t.date, created: idTime(t.id) };
+      if (t.type === 'buy') list.push({ ...f, kind: 'buy', label: `${name} 買進 ${nf.format(t.qty)} 股`, amount: -(t.price * t.qty + (t.fee || 0)) });
+      else if (t.type === 'sell') list.push({ ...f, kind: 'sell', label: `${name} 賣出 ${nf.format(t.qty)} 股`, amount: t.price * t.qty - (t.fee || 0) });
+      else if (t.type === 'dividend') list.push({ ...f, kind: 'div', label: `${name} 現金股息`, amount: t.amount || 0 });
+    }
+  }
+  return out;
+}
+// → { cfg, any（至少一個幣別有設定）, TWD, USD（cashLedger 結果）, availTWD（可運用資金合計，換算台幣）, missFx }
+function cashState() {
+  const cfg = normCash(db.settings.cash), flows = cashFlowsByCcy(), today = todayISO();
+  const st = { cfg, any: false, availTWD: 0, missFx: false };
+  for (const k of CASH_CCYS) {
+    st[k] = cashLedger(cfg[k], flows[k], today);
+    if (!st[k].set) continue;
+    st.any = true;
+    const v = toTWD(st[k].avail, k);
+    if (v == null) st.missFx = true; else st.availTWD += v;
+  }
+  return st;
+}
+const signMoney = (v, ccy) => (v >= 0 ? '+' : '') + fmtMoney(v, ccy);
+function renderCash() {
+  const st = cashState(), today = todayISO(), rows = [], warn = [], led = [];
+  for (const k of CASH_CCYS) {
+    const L = st[k], b = st.cfg[k];
+    if (L.set) {
+      const sub = `現金餘額 ${fmtMoney(L.balance, k)}（${b.date} 為 ${fmtMoney(b.amt, k)}` +
+        (L.items.length ? `，之後 ${L.items.length} 筆交易 ${signMoney(L.net, k)}` : '') + '）' + (L.reserve > 0 ? `，保留 ${fmtMoney(L.reserve, k)}` : '');
+      rows.push(`<div class="calRow"><span class="calMain"><b>${CASH_NAME[k]}可運用資金</b><small>${esc(sub)}</small></span><span class="calAmt"><b>${fmtMoney(L.avail, k)}</b></span></div>`);
+      if (L.negative) warn.push(`${CASH_NAME[k]}餘額推算為 ${fmtMoney(L.balance, k)}：餘額日期後的買進超過現金，請重新對帳。`);
+      for (const f of L.items) led.push({ ...f, ccy: k });
+    }
+    if (!$('cashEdit').contains(document.activeElement)) {   // 正在輸入時不覆蓋表單
+      const a = $('cash_amt_' + k), d = $('cash_date_' + k);
+      a.value = a.dataset.orig = L.set ? String(L.balance) : '';
+      d.value = d.dataset.orig = today; d.max = today;
+      $('cash_rsv_' + k).value = b.reserve > 0 ? b.reserve : '';
+    }
+  }
+  if (st.TWD.set && st.USD.set && !st.missFx) {
+    const mv = Object.values(mvByMarket()).reduce((s, v) => s + v, 0);
+    rows.push(`<div class="calRow"><span class="calMain"><b>合計（換算台幣）</b><small>${mv > 0 ? `相當於投資部位市值的 ${(st.availTWD / mv * 100).toFixed(1)}%` : '美元以目前匯率換算'}</small></span><span class="calAmt"><b>${fmtMoney(st.availTWD, 'TWD')}</b></span></div>`);
+  }
+  $('cashList').innerHTML = rows.join('') || '<div class="hint" style="line-height:1.7">尚未設定。填入你願意拿來投資的現金，AI 才能給出「買多少、錢從哪來」的具體建議（例如買進 A、賣出 B 或兩者平衡）；不想提供可留空。</div>';
+  $('cashWarn').style.display = warn.length ? '' : 'none';
+  $('cashWarn').textContent = warn.join(' ');
+  $('cashAiChk').checked = st.cfg.ai;
+  $('cashAiChk').closest('label').style.display = st.any ? 'flex' : 'none';
+  if (!st.any && !$('cashEdit').contains(document.activeElement)) $('cashEdit').open = false;
+  led.sort((a, b) => b.date.localeCompare(a.date));
+  $('cashLedgerBox').style.display = led.length ? '' : 'none';
+  $('cashLedgerSum').textContent = `餘額變動明細（餘額日期後 ${led.length} 筆）`;
+  $('cashLedgerBody').innerHTML = led.slice(0, 50).map(f =>
+    `<tr><td class="l">${f.date}</td><td class="l">${esc(f.label)}</td><td class="${clsOf(f.amount)}">${signMoney(f.amount, f.ccy)}</td></tr>`).join('');
+}
+function saveCash() {
+  const cur = normCash(db.settings.cash), today = todayISO(), stEl = $('cashStatus');
+  const fail = msg => { stEl.style.color = 'var(--up)'; stEl.textContent = '❌ ' + msg; };
+  for (const k of CASH_CCYS) {
+    const a = $('cash_amt_' + k), d = $('cash_date_' + k), raw = a.value.trim(), rsv = parseFloat($('cash_rsv_' + k).value);
+    cur[k].reserve = rsv > 0 ? rsv : 0;
+    if (raw === '') { cur[k] = { amt: null, date: '', ts: 0, reserve: cur[k].reserve }; continue; }   // 留空＝不提供
+    const amt = parseFloat(raw), date = d.value || today;
+    if (!(amt >= 0)) return fail(`${CASH_NAME[k]}餘額需為 0 以上的數字`);
+    if (date > today) return fail('餘額日期不可晚於今天');
+    // 金額或日期有改（或原本未設定）才換新基準；只改保留金額不動基準
+    if (cur[k].amt == null || raw !== a.dataset.orig || date !== d.dataset.orig) cur[k] = { amt, date, ts: Date.now(), reserve: cur[k].reserve };
+  }
+  db.settings.cash = cur; saveDB();
+  document.activeElement && document.activeElement.blur();
+  renderCash(); renderRebalance();
+  stEl.style.color = ''; stEl.textContent = '✅ 已儲存';
+}
+// 刪除持倉對現金餘額的影響：已出清／已到期 → 把它的現金流併入基準（餘額不變）；仍持有 → 現金流消失（餘額回到沒買過的狀態）
+function cashDeleteEffect(p) {
+  const k = posCcy(p), base = normCash(db.settings.cash)[k], today = todayISO();
+  if (!base || base.amt == null) return null;
+  const mine = (cashFlowsByCcy()[k] || []).filter(f => f.pid === p.id && f.date <= today && cashCounts(f, base));
+  if (!mine.length) return null;
+  const c = computeRow(p);
+  return { ccy: k, net: Math.round(mine.reduce((s, f) => s + f.amount, 0) * 100) / 100, closed: p.market === 'bond' ? c.matured : !(c.qty > 1e-9) };
 }
 /* ── 稅務／二代健保試算 ── */
 function taxInputs(year) {
@@ -2155,10 +2352,19 @@ function renderTaxParams() {
   $('taxRate').value = db.settings.taxRate == null ? '' : String(db.settings.taxRate);
 }
 /* ── 再平衡試算 ── */
-function rebResult() { return rebalance(mvByMarket(), db.settings.rebTargets, !!db.settings.rebNoSell); }
+// 要一併投入試算的可運用資金（台幣合計）：沒勾選、沒設定、或（給 AI 時）使用者不提供 → 0
+function rebCash(forAI) {
+  if (!db.settings.rebUseCash) return 0;
+  const st = cashState();
+  return st.any && (!forAI || st.cfg.ai) ? st.availTWD : 0;
+}
+function rebResult(forAI) { return rebalance(mvByMarket(), db.settings.rebTargets, !!db.settings.rebNoSell, rebCash(forAI)); }
 function renderRebalance() {
-  const t = normTargets(db.settings.rebTargets), r = rebResult();
+  const t = normTargets(db.settings.rebTargets), r = rebResult(), cs = cashState();
   $('rebNoSell').checked = !!db.settings.rebNoSell;
+  $('rebUseCashWrap').style.display = cs.any ? 'flex' : 'none';
+  $('rebUseCash').checked = !!db.settings.rebUseCash;
+  $('rebUseCashLbl').textContent = `把可運用資金一併投入（約 ${fmtMoney(cs.availTWD, 'TWD')}${cs.missFx ? '，缺匯率、美元未計' : ''}）`;
   $('rebBody').innerHTML = r.rows.map(x =>
     `<tr><td class="l"><span class="badge ${x.market}">${MKT_NAME[x.market]}</span></td><td>${r.total > 0 ? x.curPct.toFixed(1) + '%' : '—'}</td>` +
     `<td><input type="number" class="rebIn" data-reb="${x.market}" min="0" max="100" step="1" value="${t[x.market]}" aria-label="${MKT_NAME[x.market]}目標百分比">%</td>` +
@@ -2182,18 +2388,31 @@ function fillRebalance() {   // 只更新結果欄與說明（不重建輸入框
   if (r.reason === 'empty') note.textContent = '尚無持倉或缺報價／匯率，無法試算。';
   else if (r.reason === 'sum') { note.className = 'status error'; note.textContent = `目標合計 ${+r.sumT.toFixed(2)}%，需為 100% 才能試算。`; }
   else if (r.reason === 'nosell') { note.className = 'status error'; note.textContent = `${MKT_NAME[r.market]}目標為 0% 但目前有部位：不賣出無法達成，請調整目標或取消勾選。`; }
-  else note.textContent = db.settings.rebNoSell
-    ? (r.newCash > 0.5 ? `需投入新資金約 ${fmtMoney(r.newCash, 'TWD')}，全部用於買進，即可達到目標比例。` : '目前比例已符合目標，不需投入新資金。')
-    : '賣出金額未扣手續費與證交稅；債券通常有最小交易面額，實際調整以整數單位為準。';
+  else {
+    const cs = cashState(), M = v => fmtMoney(v, 'TWD');
+    let msg;
+    if (r.partial) msg = `可運用資金 ${M(r.cash)} 不足以只靠買進達標（需 ${M(r.newCash)}，尚缺 ${M(r.short)}）；上表是把現有資金依各市場缺口比例買進的結果，比例仍會偏離目標。`;
+    else if (db.settings.rebNoSell) {
+      if (r.cash > 0) msg = `投入可運用資金 ${M(r.cash)}，全部用於買進，即可達到目標比例${r.newCash > 0.5 ? `（最少需 ${M(r.newCash)}）` : ''}。`;
+      else if (r.newCash > 0.5) msg = `需投入新資金約 ${M(r.newCash)}，全部用於買進，即可達到目標比例。` +
+        (cs.any ? (cs.availTWD >= r.newCash ? `你的可運用資金約 ${M(cs.availTWD)}，足夠支應。` : `你的可運用資金約 ${M(cs.availTWD)}，尚缺 ${M(r.newCash - cs.availTWD)}。`) : '');
+      else msg = '目前比例已符合目標，不需投入新資金。';
+    } else msg = (r.cash > 0 ? `已把可運用資金 ${M(r.cash)} 一併投入（買進合計比賣出多這筆金額）。` : '') + '賣出金額未扣手續費與證交稅；債券通常有最小交易面額，實際調整以整數單位為準。';
+    if (r.cash > 0) msg += '可運用資金以台幣合計，跨幣別買進需先換匯。';
+    note.textContent = msg;
+  }
 }
 // 給投資組合總評 Prompt 的一行（使用者改過目標或勾選才附）
 function rebPromptLine() {
-  if (!db.settings.rebTargets && !db.settings.rebNoSell) return '';
-  const r = rebResult();
+  if (!db.settings.rebTargets && !db.settings.rebNoSell && !(rebCash(true) > 0)) return '';
+  const r = rebResult(true), M = v => fmtMoney(v, 'TWD');
   if (!r.ok) return '';
+  const mode = r.partial ? `（只用可運用資金買進、不賣出；可運用資金約 ${M(r.cash)}，要達標需 ${M(r.newCash)}、尚缺 ${M(r.short)}，以下是依各市場缺口比例買進的試算，比例仍會偏離目標）`
+    : db.settings.rebNoSell ? (r.cash > 0 ? `（只買進、不賣出；把可運用資金約 ${M(r.cash)} 全數投入）` : `（只用新資金補足、不賣出；需投入約 ${M(r.newCash)}）`)
+    : r.cash > 0 ? `（可買可賣；把可運用資金約 ${M(r.cash)} 一併投入）` : '';
   const tg = r.rows.map(x => `${MKT_NAME[x.market]} ${x.tgtPct}%`).join('、');
   const adj = r.rows.map(x => `${MKT_NAME[x.market]} ${x.delta === 0 ? '不需調整' : (x.delta > 0 ? '買 ' : '賣 ') + fmtMoney(Math.abs(x.delta), 'TWD')}`).join('、');
-  return `\n- 我設定的目標配置：${tg}${db.settings.rebNoSell ? `（只用新資金補足、不賣出；需投入約 ${fmtMoney(r.newCash, 'TWD')}）` : ''}；程式試算的調整金額：${adj}（請在第 4 章以此為基礎給建議，並指出這個目標本身是否合理）`;
+  return `\n- 我設定的目標配置：${tg}${mode}；程式試算的調整金額：${adj}（請在第 4 章以此為基礎給建議，並指出這個目標本身是否合理）`;
 }
 // 資產配置：環圈圖（台股／美股／債券，換算台幣市值）＋圖例占比＋集中度警示
 function renderAlloc() {
@@ -2464,7 +2683,12 @@ function bindExpand(p) {
   if (!p) return;
   const delBtn = $('ex_delPos');
   if (delBtn) delBtn.onclick = () => {
-    if (!confirm(`確定刪除 ${p.symbol} ${p.name || ''} 整筆持倉？`)) return;
+    const ce = cashDeleteEffect(p);
+    const cashNote = !ce ? '' : ce.closed
+      ? `\n\n這筆持倉已${p.market === 'bond' ? '到期' : '出清'}：它的現金流（${signMoney(ce.net, ce.ccy)}）會併入可運用資金的基準餘額，現金餘額不變。`
+      : `\n\n可運用資金會回到「沒有這筆持倉」的狀態（${CASH_NAME[ce.ccy]}餘額 ${signMoney(-ce.net, ce.ccy)}）；若實際上是賣出，請之後到「總覽」重新對帳。`;
+    if (!confirm(`確定刪除 ${p.symbol} ${p.name || ''} 整筆持倉？${cashNote}`)) return;
+    if (ce && ce.closed) { const cc = normCash(db.settings.cash); cc[ce.ccy].amt = Math.round((cc[ce.ccy].amt + ce.net) * 100) / 100; db.settings.cash = cc; }
     db.positions = db.positions.filter(x => x.id !== p.id);
     expandedId = null; saveDB(); renderAll();
   };
@@ -4144,6 +4368,49 @@ function csvOf(rows) {   // 量一律以「千股」（台股即「張」）
     `${d.date},${fnum(d.open)},${fnum(d.high ?? d.close)},${fnum(d.low ?? d.close)},${fnum(d.close)},${Math.round((d.volume || 0) / 1000)}`
   ).join('\n');
 }
+// ── 給 AI 的「可運用資金」區塊：未設定、或使用者不提供給 AI → 空字串（Prompt 與沒有這功能時相同）──
+// 金額、可買股數、占比全由程式算好，AI 只解讀
+function cashLine(k, L) {
+  return `${CASH_NAME[k]}可運用資金 ${fmtMoney(L.avail, k)}（` + (L.negative ? '依交易紀錄推算現金已用完' : `現金餘額 ${fmtMoney(L.balance, k)}`) +
+    (L.reserve > 0 ? `，其中保留 ${fmtMoney(L.reserve, k)} 不動用` : '') + '）';
+}
+const CASH_HOLD = '**保留現金、暫不投入也是合理選項**——沒有明確優勢時請直說，不要為了用掉資金而建議買進。';
+function cashStockBlock(market, close, posMv) {   // posMv：本檔目前市值（部位幣別；未持有為 0）
+  const st = cashState();
+  if (!st.any || !st.cfg.ai) return { block: '', instr: '' };
+  const k = market === 'us' ? 'USD' : 'TWD', o = k === 'USD' ? 'TWD' : 'USD', L = st[k], O = st[o], lines = [];
+  const has = L.set && L.avail > 0;
+  if (has) {
+    lines.push('- ' + cashLine(k, L));
+    const n = cashMaxShares(L.avail, close, market === 'tw' ? db.settings.twFee : 0);
+    lines.push(`- 以最新收盤 ${close} 計，全數投入最多約可買 ${nf.format(n)} 股` +
+      (market === 'tw' ? `（${n >= 1000 ? `${Math.floor(n / 1000)} 張又 ${n % 1000} 股` : '不足 1 張，需買零股'}；已含買進手續費 ${db.settings.twFee}%）` : '（未計手續費）') + '——這是資金上限，不是建議買進量');
+    const total = Object.values(mvByMarket()).reduce((s, v) => s + v, 0), mvT = toTWD(posMv || 0, k), aT = toTWD(L.avail, k);
+    if (total > 0 && mvT != null && aT != null) {
+      const after = ((mvT + aT) / (total + aT) * 100).toFixed(1);
+      lines.push(posMv > 0
+        ? `- 本檔目前市值 ${fmtMoney(posMv, k)}，占全部投資部位 ${(mvT / total * 100).toFixed(1)}%；可運用資金若全數買進本檔，占比約升至 ${after}%（單一持股超過 ${CONC_PCT}% 視為集中度偏高）`
+        : `- 我目前未持有本檔；可運用資金若全數買進，本檔約占全部投資部位 ${after}%（單一持股超過 ${CONC_PCT}% 視為集中度偏高）`);
+    }
+  } else if (L.set) lines.push(`- ${cashLine(k, L)}：目前沒有可動用的${CASH_NAME[k]}資金，加碼或進場的錢需來自賣出其他持股`);
+  else lines.push(`- 我沒有提供${CASH_NAME[k]}現金餘額，請勿假設我有${CASH_NAME[k]}現金可動用`);
+  if (O.set && O.avail > 0) lines.push(`- 另有${cashLine(o, O)}；用於本檔需先換匯`);
+  const instr = has
+    ? `（上方附有「可運用資金」：第 7 章與第 10 章提到加碼或進場時，請給出**建議投入的金額或股數**（可分批，例如先投入三分之一、回檔到某價位再加），合計不得超過可運用資金上限，並考量本檔占比與集中度；金額與股數請引用上方程式算好的數字。${CASH_HOLD}第 9 章操作計畫表的「觸發條件與具體價位」欄只寫價位，金額與股數請寫在「依據」欄或第 7、10 章。）\n`
+    : `（上方附有「可運用資金」：我目前沒有可動用的${CASH_NAME[k]}資金。若建議加碼或進場，請說明資金要從哪裡來（減碼其他部位${O.set && O.avail > 0 ? '或換匯' : ''}）以及是否值得；否則請直接建議暫不加碼。）\n`;
+  return { block: `\n【可運用資金（由程式計算；我願意拿來投資、尚未買進任何標的的現金）】\n${lines.join('\n')}\n`, instr };
+}
+function cashPortfolioBlock(mvT) {   // mvT：投資部位總市值（台幣）
+  const st = cashState();
+  if (!st.any || !st.cfg.ai) return { block: '', instr: '' };
+  const lines = CASH_CCYS.map(k => st[k].set ? '- ' + cashLine(k, st[k]) : `- ${CASH_NAME[k]}：未提供（請勿假設我有${CASH_NAME[k]}現金）`);
+  if (!st.missFx) lines.push(`- 合計可運用約 ${fmtMoney(st.availTWD, 'TWD')}（美元以上方匯率換算）` + (mvT > 0 ? `，相當於投資部位總市值的 ${(st.availTWD / mvT * 100).toFixed(1)}%` : ''));
+  lines.push('- 現金餘額由程式依我填的餘額，加上之後登錄的買賣、股息與債息現金流推算');
+  const instr = st.availTWD > 0
+    ? `（上方附有「可運用資金」：第 4 章請明確區分「**用可運用資金買進**」與「**賣出換股**」兩種調整，給出各市場或各檔的建議投入金額；買進合計不得超過各幣別的可運用資金，台幣資金買美股或債券（或反過來）需換匯，請說明是否值得。資金足夠時優先用新資金補足低配部位、少賣出以節省交易成本與稅；資金不足時指出該減碼哪些部位來支應。第 6 章行動清單中建議「加碼」的列，請在「參考價位或條件」欄一併寫出建議金額與資金來源（可運用資金／賣出哪一檔）。${CASH_HOLD}）\n`
+    : `（上方附有「可運用資金」：我目前沒有可動用的現金，所有加碼都要靠賣出其他部位支應。第 4 章與第 6 章請以「換股／平衡」的方式給建議，指出賣哪一檔、換哪一檔與大約金額；若不值得調整請直說維持現狀。）\n`;
+  return { block: `\n【可運用資金（由程式計算；我願意拿來投資、尚未買進任何標的的現金，不含在上方總市值內）】\n${lines.join('\n')}\n`, instr };
+}
 function buildStockPrompt() {
   const { market, symbol, name, days, idx, idxLabel, industry, posStats } = aiData;
   const closes = days.map(d => d.close);
@@ -4325,6 +4592,8 @@ function buildStockPrompt() {
     }
   }
 
+  const cashS = cashStockBlock(market, last.close, posStats && posStats.qty > 0 ? posStats.qty * last.close : 0);
+
   // 第 9/10 章：預設＝操作計畫表＋結論；三師會診＝各自表態＋主持人裁決（1–8 章兩種模式共用）
   const held = posStats && posStats.qty > 0;
   const baseNote = `本表以 ${last.date} 收盤價 ${last.close} 為基準，參考時效約 1～2 週；行情大幅變動或逾時請重新產生報告。`;
@@ -4385,10 +4654,10 @@ ${csvOf(daily60)}
 
 【我的持倉】
 ${posBlock}
-${reviewBlock}${profileBlock}
+${cashS.block}${reviewBlock}${profileBlock}
 請依下列章節撰寫：
 （**開始前先自我檢查**：若你本次無法使用網路搜尋（web search），請在報告**最開頭**獨立標註一行「⚠️ 本次 AI 未啟用網路搜尋 → forward PE／分析師目標價／機構或內部人持股／最新新聞可能從缺或過時，建議開啟搜尋功能後重新產生」，其餘章節仍照常以上方已提供的數據撰寫；若能正常搜尋則無需此行。）
-${reviewInstr}1. 趨勢研判（短期看日線、中長期看週線，分別說明）
+${reviewInstr}${cashS.instr}1. 趨勢研判（短期看日線、中長期看週線，分別說明）
 2. 支撐與壓力位（給出具體價位與理由；可結合均線、布林通道、前波高低與量價密集區）
 3. 技術指標解讀（均線排列、斜率與最近一次黃金／死亡交叉的意義；RSI／MACD／KD 請對照 5／20 日前數值說明**指標正在走強或走弱**，不要只描述當下水位；布林通道、ATR、量價關係，並結合 OBV 能量潮與量比研判量價配合或背離）
 4. 相對大盤強弱（領先或落後大盤？意義為何）
@@ -4462,6 +4731,7 @@ function buildPortfolioPrompt() {
   } else {
     roleIntro = `你是一位專業的投資組合顧問。`;
   }
+  const cashP = cashPortfolioBlock(mvT);
   const ch6 = pKey === 'round'
     ? `6. **三師會診與主持人行動清單（最重要，請用白話、直接給答案）**：
    - 三位顧問各以 2～3 句話獨立表態：整個組合現在最該做的一件事、與最想調整的 1～2 檔（依各自準則，觀點不同請如實呈現分歧）。
@@ -4482,9 +4752,9 @@ ${lines.join('\n')}
 - 未實現損益 ${fmtMoney(unrealT, 'TWD')}（${costT > 0 ? fmtPct(unrealT / costT * 100) : '—'}）、已實現＋股息息收 ${fmtMoney(rdT, 'TWD')}、總損益 ${fmtMoney(totalT, 'TWD')}${xirrLine}${curveLine}
 - 市場配置：${alloc(byMkt) || '—'}；幣別配置：${alloc(byCcy) || '—'}
 - 個別部位占比：${weights || '—'}${rebPromptLine()}
-${profileBlock}${bondNote}
+${cashP.block}${profileBlock}${bondNote}
 請依下列章節撰寫：
-${bondCheck}1. 資產配置與集中度（單一標的、市場、幣別的集中風險）
+${bondCheck}${cashP.instr}1. 資產配置與集中度（單一標的、市場、幣別的集中風險）
 2. 幣別與市場風險（台幣 vs 美元曝險、利率與匯率敏感度）
 3. 各部位簡評（特別針對大幅獲利或虧損的部位，給出處理思路）
 4. 再平衡建議（具體方向，不需精確到股數）
@@ -5032,7 +5302,7 @@ function importData(file) {
     renderAll();
     renderCostBox();
     if (reportHist.length) { renderHistSel(); showReport(reportHist[0]); }
-    ensureFX(false).then(renderSummary);
+    ensureFX(false).then(afterFX);
     ioStatus(`✅ 已匯入 ${db.positions.length} 筆持倉${Array.isArray(data.reports) ? `＋${reportHist.length} 份報告歷史` : ''}${data.exportedAt ? `（備份於 ${data.exportedAt.slice(0, 10)}）` : ''}`);
   };
   r.readAsText(file);
@@ -5052,10 +5322,13 @@ function bindSettings() {
   $('taxRate').addEventListener('change', e => { db.settings.taxRate = e.target.value === '' ? '' : +e.target.value; saveDB(); renderTax(); });
   $('taxResetBtn').addEventListener('click', () => { delete db.settings.tax; saveDB(); renderTaxParams(); renderTax(); });
   $('rebNoSell').addEventListener('change', e => { db.settings.rebNoSell = e.target.checked; saveDB(); fillRebalance(); });
+  $('rebUseCash').addEventListener('change', e => { db.settings.rebUseCash = e.target.checked; saveDB(); fillRebalance(); });
+  $('cashSaveBtn').addEventListener('click', saveCash);
+  $('cashAiChk').addEventListener('change', e => { const c = normCash(db.settings.cash); c.ai = e.target.checked; db.settings.cash = c; saveDB(); });
   $('themeSel').addEventListener('change', e => { db.settings.theme = e.target.value; saveDB(); applyTheme(); });
   $('fxOverride').addEventListener('input', e => {
     db.settings.fxOverride = e.target.value.trim(); saveDB();
-    ensureFX(false).then(renderSummary);
+    ensureFX(false).then(afterFX);
   });
   $('modelSel').addEventListener('change', () => {
     $('customModelWrap').style.display = $('modelSel').value === '__custom__' ? '' : 'none';
@@ -5191,7 +5464,7 @@ function loadDemo() {
   renderHistSel(); showReport(reportHist[0]);
   $('onboardBox').style.display = 'none';
   $('demoBar').style.display = 'flex';
-  ensureFX(false).then(renderSummary);   // 美元部位換算需要匯率（免金鑰）
+  ensureFX(false).then(afterFX);   // 美元部位換算需要匯率（免金鑰）
 }
 function clearDemo() {
   if (!confirm('清除範例資料（範例持倉、觀察清單與範例報告）？你自行輸入的資料不受影響。')) return;
@@ -5342,7 +5615,7 @@ window.addEventListener('pageshow', e => { if (e.persisted) checkForUpdate(); })
     llmUsage = {}; saveUsage(); renderCostBox();
   });
   if (reportHist.length) { renderHistSel(); showReport(reportHist[0]); }   // 還原上次報告（重新整理不消失）
-  ensureFX(false).then(renderSummary);
+  ensureFX(false).then(afterFX);
 })();
 </script>
 </body>

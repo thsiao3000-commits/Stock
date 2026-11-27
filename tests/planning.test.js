@@ -127,6 +127,73 @@ const near = (a, b, e = 1e-6) => Math.abs(a - b) < e;
   check('normTargets：缺值／負值／非數字用預設', JSON.stringify(normTargets({ tw: 70, us: -5, bond: 'x' })) === JSON.stringify({ tw: 70, us: 25, bond: 15 }) && JSON.stringify(normTargets(undefined)) === JSON.stringify(REB_DEFAULT));
 }
 
+// ── 再平衡試算：納入可運用資金 ──
+{
+  const { rebalance } = T;
+  const cur = { tw: 2170000, us: 201929, bond: 322400 }, total = 2694329, tg = { tw: 60, us: 25, bond: 15 };
+  const sum = r => r.rows.reduce((s, x) => s + x.delta, 0);
+  let r = rebalance(cur, tg, false, 300000);
+  check('可買可賣＋資金：買進合計比賣出多出這筆資金', r.ok && near(sum(r), 300000, 1e-3) && r.cash === 300000 && !r.partial);
+  check('可買可賣＋資金：調整後比例符合目標', r.rows.every(x => near((x.cur + x.delta) / (total + 300000) * 100, x.tgtPct, 1e-6)));
+  const need = 2170000 / 0.6 - total;
+  r = rebalance(cur, tg, true, 1500000);
+  check('只買不賣＋資金足夠：全數投入、沒有賣出、比例達標', r.ok && !r.partial && r.short === 0 && r.rows.every(x => x.delta >= 0) &&
+    near(sum(r), 1500000, 1e-3) && r.rows.every(x => near((x.cur + x.delta) / (total + 1500000) * 100, x.tgtPct, 1e-6)));
+  r = rebalance(cur, tg, true, 300000);
+  check('只買不賣＋資金不足：標示 partial 與缺口', r.ok && r.partial && near(r.newCash, need) && near(r.short, need - 300000));
+  check('資金不足：只買進、合計剛好用完資金、超配的市場不動', r.rows.every(x => x.delta >= 0) && near(sum(r), 300000, 1e-3) && r.rows[0].delta === 0);
+  check('資金不足：缺口較大的市場買得較多', r.rows[1].delta > r.rows[2].delta && r.rows[2].delta > 0);
+  const a = rebalance(cur, tg, true), b = rebalance(cur, tg, true, 0), c = rebalance(cur, tg, false, -5);
+  check('資金為 0／負數／未給 → 與原本行為相同', JSON.stringify(a.rows) === JSON.stringify(b.rows) && b.cash === 0 && c.cash === 0 && near(sum(c), 0, 1e-6));
+}
+
+// ── 可運用資金（現金帳） ──
+{
+  const { normCash, idTime, cashCounts, cashLedger, cashMaxShares, CASH_CCYS } = T;
+  check('幣別：台幣、美元', CASH_CCYS.join() === 'TWD,USD');
+  let c = normCash(undefined);
+  check('未設定：兩個幣別 amt 皆為 null、預設提供給 AI', c.TWD.amt === null && c.USD.amt === null && c.ai === true && c.TWD.reserve === 0);
+  c = normCash({ ai: false, TWD: { amt: 0, date: '2026-11-01', ts: 5, reserve: '20000' }, USD: { amt: '', date: '2026-11-01' } });
+  check('0 是有效餘額（不是未設定）；空字串＝未設定', c.TWD.amt === 0 && c.TWD.date === '2026-11-01' && c.TWD.ts === 5 && c.TWD.reserve === 20000 && c.USD.amt === null && c.ai === false);
+  check('沒有日期或金額不是數字 → 視為未設定', normCash({ TWD: { amt: 100 } }).TWD.amt === null && normCash({ TWD: { amt: 'x', date: '2026-11-01' } }).TWD.amt === null);
+  check('保留金額負數／非數字 → 0', normCash({ TWD: { amt: 1, date: '2026-11-01', reserve: -3 } }).TWD.reserve === 0);
+
+  const t0 = Date.parse('2026-11-01T04:00:00Z'), mkId = ms => ms.toString(36) + 'abcde';
+  check('idTime：由交易 id 還原登錄時間', idTime(mkId(t0)) === t0);
+  check('idTime：範例資料等其他格式回 0', idTime('demo_t1') === 0 && idTime('') === 0 && idTime(undefined) === 0);
+
+  const base = { amt: 500000, date: '2026-11-01', ts: t0, reserve: 50000 };
+  check('基準日之前不算、之後才算', !cashCounts({ date: '2026-10-31', created: t0 + 9e9 }, base) && cashCounts({ date: '2026-11-02', created: 0 }, base));
+  check('基準日當天：設定餘額之後才登錄的才算', cashCounts({ date: '2026-11-01', created: t0 + 1 }, base) && !cashCounts({ date: '2026-11-01', created: t0 - 1 }, base) && !cashCounts({ date: '2026-11-01' }, base));
+
+  const flows = [
+    { date: '2025-11-14', kind: 'buy', amount: -1021454, label: '舊買進（補登）' },
+    { date: '2026-11-10', kind: 'buy', amount: -100143, label: '買進' },
+    { date: '2026-11-20', kind: 'div', amount: 4500, label: '股息' },
+    { date: '2026-11-25', kind: 'sell', amount: 60000, label: '賣出' },
+    { date: '2026-12-31', kind: 'buy', amount: -999, label: '未來日期' },
+    { date: '2026-11-12', kind: 'buy', amount: 0, label: '零金額' },
+  ];
+  let L = cashLedger(base, flows, '2026-11-27');
+  check('餘額＝基準＋基準日後的現金流（舊交易、未來日期不計）', L.set && L.balance === 500000 - 100143 + 4500 + 60000 && L.items.length === 3);
+  check('可運用資金＝餘額−保留金額', L.avail === L.balance - 50000 && L.reserve === 50000);
+  check('買進／賣出／收入分項與淨額', L.buy === -100143 && L.sell === 60000 && L.income === 4500 && L.net === -35643);
+  check('明細由新到舊', L.items.map(f => f.date).join() === '2026-11-25,2026-11-20,2026-11-10');
+  check('刪掉一筆交易 → 餘額自動回復（推導而非逐筆扣款）', cashLedger(base, flows.filter(f => f.label !== '買進'), '2026-11-27').balance === 564500);
+  L = cashLedger({ amt: 50000, date: '2026-11-01', ts: t0, reserve: 0 }, flows, '2026-11-27');
+  check('買進超過現金 → 餘額為負、標示 negative、可運用資金為 0', L.balance === 14357 && !L.negative && cashLedger({ amt: 20000, date: '2026-11-01', ts: t0, reserve: 0 }, flows, '2026-11-27').negative &&
+    cashLedger({ amt: 20000, date: '2026-11-01', ts: t0, reserve: 0 }, flows, '2026-11-27').avail === 0);
+  check('保留金額大於餘額 → 可運用資金為 0（不為負）', cashLedger({ amt: 30000, date: '2026-11-26', ts: t0, reserve: 50000 }, [], '2026-11-27').avail === 0);
+  L = cashLedger({ amt: 0, date: '2026-11-01', ts: t0, reserve: 0 }, [], '2026-11-27');
+  check('餘額 0：有設定、可運用資金 0', L.set && L.balance === 0 && L.avail === 0);
+  L = cashLedger(normCash(undefined).TWD, flows, '2026-11-27');
+  check('未設定 → set 為 false、餘額為 null', L.set === false && L.balance === null && L.avail === null && L.items.length === 0);
+  check('美元保留到小數兩位', cashLedger({ amt: 1000.1, date: '2026-11-01', ts: 0, reserve: 0 }, [{ date: '2026-11-05', kind: 'buy', amount: -235.107 }], '2026-11-27').balance === 764.99);
+
+  check('可買股數：台股含買進手續費', cashMaxShares(364313, 1085, 0.1425) === 335 && 335 * 1085 * 1.001425 <= 364313 && 336 * 1085 * 1.001425 > 364313);
+  check('可買股數：美股無條件捨去；資金或價格為 0 → 0', cashMaxShares(5000, 310.66, 0) === 16 && cashMaxShares(0, 100, 0) === 0 && cashMaxShares(1000, 0, 0) === 0);
+}
+
 // ── 稅務／二代健保試算 ──
 {
   const { taxEstimate, normTax, TAX_DEFAULT, TAX_LABELS } = T;

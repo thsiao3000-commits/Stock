@@ -18,11 +18,11 @@ const tabHtml = {};
 starts.forEach((s, n) => { tabHtml[s.id] = body.slice(s.at, n + 1 < starts.length ? starts[n + 1].at : body.indexOf('</main>')); });
 const where = id => Object.keys(tabHtml).filter(t => tabHtml[t].includes(`id="${id}"`));
 const expect = {
-  home: ['demoBar', 'onboardBox', 'sec1', 'sumCards', 'quoteBtn', 'homeSide'],
+  home: ['demoBar', 'onboardBox', 'sec1', 'sumCards', 'quoteBtn', 'homeSide', 'cashBox', 'cashSaveBtn', 'cashAiChk'],
   holdings: ['sec2', 'addBox', 'posTable', 'posCards', 'posExpand', 'holdLayout'],
   ai: ['sec3', 'aiTarget', 'chart', 'aiBtn', 'pfBtn', 'aiOutput', 'histSel', 'fuBox', 'aiReportBox'],
   watch: ['sec4', 'wlBody', 'wsOutput', 'kolBox', 'kolOutput'],
-  perf: ['sec5', 'perfCards', 'perfChart', 'curveBtn', 'perfSide'],
+  perf: ['sec5', 'perfCards', 'perfChart', 'curveBtn', 'perfSide', 'rebUseCash'],
   settings: ['setupBox', 'apiKey', 'anthropicKey', 'modelSel', 'themeSel', 'exportBtn', 'importBtn', 'costBox', 'costTable', 'helpBox', 'helpQ0'],
 };
 for (const [tab, ids] of Object.entries(expect)) {
