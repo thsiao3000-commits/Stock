@@ -150,11 +150,12 @@ const near = (a, b, e = 1e-6) => Math.abs(a - b) < e;
 // ── 可運用資金（現金帳） ──
 {
   const { normCash, idTime, cashCounts, cashLedger, cashMaxShares, CASH_CCYS } = T;
+  check('餘額欄位留空或填 0（含 0.0、空白）＝不提供；正數才算有填', ['', '  ', '0', '0.0', ' 0 ', null, undefined].every(T.cashBlank) && !T.cashBlank('1') && !T.cashBlank('0.5') && !T.cashBlank('350000'));
   check('幣別：台幣、美元', CASH_CCYS.join() === 'TWD,USD');
   let c = normCash(undefined);
   check('未設定：兩個幣別 amt 皆為 null、預設提供給 AI', c.TWD.amt === null && c.USD.amt === null && c.ai === true && c.TWD.reserve === 0);
   c = normCash({ ai: false, TWD: { amt: 0, date: '2026-11-01', ts: 5, reserve: '20000' }, USD: { amt: '', date: '2026-11-01' } });
-  check('0 是有效餘額（不是未設定）；空字串＝未設定', c.TWD.amt === 0 && c.TWD.date === '2026-11-01' && c.TWD.ts === 5 && c.TWD.reserve === 20000 && c.USD.amt === null && c.ai === false);
+  check('基準為 0 仍是有效設定（併入現金流後可能出現）；空字串＝未設定', c.TWD.amt === 0 && c.TWD.date === '2026-11-01' && c.TWD.ts === 5 && c.TWD.reserve === 20000 && c.USD.amt === null && c.ai === false);
   check('沒有日期或金額不是數字 → 視為未設定', normCash({ TWD: { amt: 100 } }).TWD.amt === null && normCash({ TWD: { amt: 'x', date: '2026-11-01' } }).TWD.amt === null);
   check('保留金額負數／非數字 → 0', normCash({ TWD: { amt: 1, date: '2026-11-01', reserve: -3 } }).TWD.reserve === 0);
 

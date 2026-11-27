@@ -424,7 +424,7 @@
       <summary>設定餘額／重新對帳</summary>
       <div class="grid cashGrid">
         <label class="field">台幣現金餘額
-          <input id="cash_amt_TWD" type="number" step="any" min="0" placeholder="留空＝不提供" inputmode="decimal">
+          <input id="cash_amt_TWD" type="number" step="any" min="0" placeholder="留空或 0＝不提供" inputmode="decimal">
         </label>
         <label class="field">餘額日期
           <input id="cash_date_TWD" type="date">
@@ -435,7 +435,7 @@
       </div>
       <div class="grid cashGrid">
         <label class="field">美元現金餘額
-          <input id="cash_amt_USD" type="number" step="any" min="0" placeholder="留空＝不提供" inputmode="decimal">
+          <input id="cash_amt_USD" type="number" step="any" min="0" placeholder="留空或 0＝不提供" inputmode="decimal">
         </label>
         <label class="field">餘額日期
           <input id="cash_date_USD" type="date">
@@ -448,7 +448,7 @@
         <button id="cashSaveBtn" class="primary">儲存</button>
         <span id="cashStatus" class="hint"></span>
       </div>
-      <div class="hint" style="margin-top:6px; line-height:1.7">填你<b>願意拿來投資</b>的現金在「餘額日期」那天的金額（不必是全部存款）。留空＝不提供，AI 的建議與先前相同；填 0＝目前沒有現金可動用，AI 會改以「賣出換股」的方式給建議。餘額日期<b>之後</b>的買進、賣出、股息與債息會自動加減；補登更早的舊交易不影響餘額。帳面與實際不符時，在這裡填入實際餘額重新對帳即可。</div>
+      <div class="hint" style="margin-top:6px; line-height:1.7">填你<b>願意拿來投資</b>的現金在「餘額日期」那天的金額（不必是全部存款）。<b>留空或填 0＝不提供</b>，AI 不會知道你的資金、建議方式與先前相同。餘額日期<b>之後</b>的買進、賣出、股息與債息會自動加減；補登更早的舊交易不影響餘額。帳面與實際不符時，在這裡填入實際餘額重新對帳即可。</div>
     </details>
     <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:.9rem"><input id="cashAiChk" type="checkbox" checked> 提供給 AI（寫進個股分析與投資組合總評的 Prompt）</label>
     <details class="hintFold" id="cashLedgerBox" style="display:none">
@@ -1015,7 +1015,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'v2.10.0';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
+const APP_VERSION = 'v2.10.1';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
 const $  = id => document.getElementById(id);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1746,7 +1746,8 @@ function rebalance(cur, targets, noSell, cash) {
 // 所以補登基準日之前的舊交易不影響餘額，編輯或刪除交易也會自動算對。
 const CASH_CCYS = ['TWD', 'USD'];
 const CASH_NAME = { TWD: '台幣', USD: '美元' };
-// 設定值正規化：amt 為 null＝未設定（不追蹤、也不會提供給 AI）；0 是有效餘額（代表沒有現金可動用）
+// 設定值正規化：amt 為 null＝未設定（不追蹤、也不會提供給 AI）。使用者填 0 在 saveCash 就視為未設定；
+// 這裡仍接受 0 或負數的基準（刪除已出清持倉、把現金流併入基準時可能出現）
 function normCash(c) {
   const o = { ai: !c || c.ai !== false };
   for (const k of CASH_CCYS) {
@@ -1756,6 +1757,8 @@ function normCash(c) {
   }
   return o;
 }
+// 餘額欄位留空或填 0 都代表「不提供」（使用者不一定願意讓 AI 知道資金數目）
+function cashBlank(raw) { const t = String(raw ?? '').trim(); return t === '' || Number(t) === 0; }
 // 交易 id（uid()）前段是建立時間（36 進位毫秒）；範例資料等其他格式回 0
 function idTime(id) {
   const n = parseInt(String(id || '').slice(0, -5), 36);
@@ -2258,7 +2261,7 @@ function renderCash() {
     const mv = Object.values(mvByMarket()).reduce((s, v) => s + v, 0);
     rows.push(`<div class="calRow"><span class="calMain"><b>合計（換算台幣）</b><small>${mv > 0 ? `相當於投資部位市值的 ${(st.availTWD / mv * 100).toFixed(1)}%` : '美元以目前匯率換算'}</small></span><span class="calAmt"><b>${fmtMoney(st.availTWD, 'TWD')}</b></span></div>`);
   }
-  $('cashList').innerHTML = rows.join('') || '<div class="hint" style="line-height:1.7">尚未設定。填入你願意拿來投資的現金，AI 才能給出「買多少、錢從哪來」的具體建議（例如買進 A、賣出 B 或兩者平衡）；不想提供可留空。</div>';
+  $('cashList').innerHTML = rows.join('') || '<div class="hint" style="line-height:1.7">尚未設定。填入你願意拿來投資的現金，AI 才能給出「買多少、錢從哪來」的具體建議（例如買進 A、賣出 B 或兩者平衡）；不想提供可留空或填 0。</div>';
   $('cashWarn').style.display = warn.length ? '' : 'none';
   $('cashWarn').textContent = warn.join(' ');
   $('cashAiChk').checked = st.cfg.ai;
@@ -2276,12 +2279,13 @@ function saveCash() {
   for (const k of CASH_CCYS) {
     const a = $('cash_amt_' + k), d = $('cash_date_' + k), raw = a.value.trim(), rsv = parseFloat($('cash_rsv_' + k).value);
     cur[k].reserve = rsv > 0 ? rsv : 0;
-    if (raw === '') { cur[k] = { amt: null, date: '', ts: 0, reserve: cur[k].reserve }; continue; }   // 留空＝不提供
-    const amt = parseFloat(raw), date = d.value || today;
-    if (!(amt >= 0)) return fail(`${CASH_NAME[k]}餘額需為 0 以上的數字`);
+    const date = d.value || today, same = cur[k].amt != null && raw === a.dataset.orig && date === d.dataset.orig;   // same：沒動過（推算餘額剛好是 0 時不可誤判成清除）
+    if (cashBlank(raw) && !same) { cur[k] = { amt: null, date: '', ts: 0, reserve: cur[k].reserve }; continue; }   // 留空或 0＝不提供
+    const amt = parseFloat(raw);
+    if (!(amt >= 0)) return fail(`${CASH_NAME[k]}餘額需為正數（留空或 0＝不提供）`);
     if (date > today) return fail('餘額日期不可晚於今天');
     // 金額或日期有改（或原本未設定）才換新基準；只改保留金額不動基準
-    if (cur[k].amt == null || raw !== a.dataset.orig || date !== d.dataset.orig) cur[k] = { amt, date, ts: Date.now(), reserve: cur[k].reserve };
+    if (!same) cur[k] = { amt, date, ts: Date.now(), reserve: cur[k].reserve };
   }
   db.settings.cash = cur; saveDB();
   document.activeElement && document.activeElement.blur();
