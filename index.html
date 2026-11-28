@@ -6,7 +6,7 @@
 <title>我的投資組合 + AI 分析</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <script id="themeBoot">
 // 佈景主題先行套用（避免載入瞬間閃一下錯的配色）；規則與下方 storedTheme()/resolveTheme() 相同
 (function () {
@@ -17,47 +17,48 @@
 })();
 </script>
 <style>
+  /* 暖沙主題（v2.11.0）：深色為預設值，淺色由 data-theme="light" 覆寫 */
   :root {
-    --bg: #0f1419;
-    --panel: #18202b;
-    --panel2: #1f2937;
-    --border: #2d3a4b;
-    --text: #e6edf3;
-    --muted: #8b9bb0;
-    --accent: #4aa3ff;
-    --up: #ff6b6b;     /* 台股慣例：紅漲 */
-    --down: #2ecc8f;   /* 綠跌 */
-    --gold: #f6b93b;
-    --on-accent: #04101f;   /* 主按鈕文字 */
-    --panel3: #141b25;      /* 明細面板底色 */
-    --head: #131b26;        /* 頁首漸層起點 */
-    --code: #0d1117;
-    --ma20: #ff9f43; --ma60: #b48ff0;
-    --badge-tw: #7cc7ff; --badge-tw-bd: #2b5d86;
-    --badge-us: #ffd28a; --badge-us-bd: #8a6a2b;
+    --bg: #1f1a14;
+    --panel: #2a231b;
+    --panel2: #342b21;
+    --border: #4a3e30;
+    --text: #f1e8d9;
+    --muted: #b3a48f;
+    --accent: #a9b5f5;
+    --up: #ff7b6b;     /* 台股慣例：紅漲 */
+    --down: #5fd6a0;   /* 綠跌 */
+    --gold: #e0b35a;
+    --on-accent: #151a3d;   /* 主按鈕文字 */
+    --panel3: #251f18;      /* 明細面板底色 */
+    --head: #18140f;        /* 頁首漸層起點 */
+    --code: #17130e;
+    --ma20: #f5804a; --ma60: #b48ff0;
+    --badge-tw: #9cc4f5; --badge-tw-bd: #3f5f8a;
+    --badge-us: #f0cf8e; --badge-us-bd: #8a6a2b;
     --badge-bond: #9be8c5; --badge-bond-bd: #2b7a55;
     /* rgba() 用的三原色（半透明底色、陰影、圖表量能柱） */
-    --bg-rgb: 15,20,25; --accent-rgb: 74,163,255; --gold-rgb: 246,185,59; --up-rgb: 255,107,107; --down-rgb: 46,204,143;
+    --bg-rgb: 31,26,20; --accent-rgb: 169,181,245; --gold-rgb: 224,179,90; --up-rgb: 255,123,107; --down-rgb: 95,214,160;
     --shadow: rgba(0,0,0,.5);
     color-scheme: dark;
   }
   /* 淺色佈景：由 <html data-theme="light"> 啟用（「跟隨系統」由 JS 解析成 dark／light 後寫入） */
   :root[data-theme="light"] {
-    --bg: #f4f2ec; --panel: #fffefb; --panel2: #f1eee7; --border: #d9d4c8; --text: #1d1c1a; --muted: #666156;
-    --accent: #0b5cad; --up: #c0392b; --down: #1e8e5a; --gold: #8a6d1a;
-    --on-accent: #ffffff; --panel3: #f7f5ef; --head: #e9e5dc; --code: #ebe7dc;
-    --ma20: #e08a1e; --ma60: #8e6fd0;
-    --badge-tw: #1f6fb2; --badge-tw-bd: #9cc3e4;
-    --badge-us: #8f6410; --badge-us-bd: #dcc48e;
-    --badge-bond: #1e7a52; --badge-bond-bd: #9fd3bb;
-    --bg-rgb: 244,242,236; --accent-rgb: 11,92,173; --gold-rgb: 138,109,26; --up-rgb: 192,57,43; --down-rgb: 30,142,90;
-    --shadow: rgba(60,50,30,.18);
+    --bg: #efe6d8; --panel: #f8f2e8; --panel2: #e9decd; --border: #d6c7b0; --text: #2b241c; --muted: #6f6353;
+    --accent: #3b4a8f; --up: #b8382c; --down: #2c7a55; --gold: #8a5a14;
+    --on-accent: #ffffff; --panel3: #f3ecdf; --head: #e6dbc9; --code: #dbcdb6;
+    --ma20: #b5620f; --ma60: #7a5bbf;
+    --badge-tw: #2f5f9e; --badge-tw-bd: #a9c0df;
+    --badge-us: #8a5a14; --badge-us-bd: #d9c08e;
+    --badge-bond: #2c7a55; --badge-bond-bd: #a6cfb9;
+    --bg-rgb: 239,230,216; --accent-rgb: 59,74,143; --gold-rgb: 138,90,20; --up-rgb: 184,56,44; --down-rgb: 44,122,85;
+    --shadow: rgba(70,50,20,.18);
     color-scheme: light;
   }
   :root {   /* 字型：連不上 Google Fonts（離線雙擊開啟）時退回系統字型 */
     --font-sans: "Noto Sans TC", -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
-    --font-serif: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
-    --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Noto Sans TC", "PingFang TC", monospace;
+    --font-head: "LXGW WenKai TC", "Noto Serif TC", "Kaiti TC", "BiauKai", serif;
+    --font-num: "Noto Sans TC", -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;   /* 數字與金額：與內文同字型，另以 tabular-nums 對齊 */
   }
   * { box-sizing: border-box; }
   body {
@@ -65,9 +66,10 @@
     font-family: var(--font-sans);
     line-height: 1.6;
   }
-  h1, h2 { font-family: var(--font-serif); font-weight: 700; }
-  /* 數字、金額、表格儲存格一律等寬字（AI 報告內的表格是文字，維持內文字型） */
-  td, .card .v, .kv b, #appVer, input[type="number"], input[type="date"], .mono { font-family: var(--font-mono); }
+  h1, h2 { font-family: var(--font-head); font-weight: 700; }
+  /* 數字、金額、表格儲存格：內文字型＋等寬數字（tabular-nums），數字欄才對得齊 */
+  td, .card .v, .kv b, #appVer, input[type="number"], input[type="date"], .mono,
+  .pcMv, .pcSub, .pcPnl, .calDate, .calAmt, .donut text, .allocLegend b, .estBox .n, .estBox b { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
   .aiReport td { font-family: inherit; }
   /* ── 頂部列：左 App 名稱＋版本，中 分頁（PC／iPad），右「設定」按鈕（手機／摺疊機） ── */
   #appBar {
@@ -79,7 +81,7 @@
   #updBar { display: none; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px max(20px, env(safe-area-inset-right)) 8px max(20px, env(safe-area-inset-left)); background: var(--panel2); border-bottom: 1px solid var(--accent); font-size: .85rem; }
   #updBar button { font-size: .8rem; padding: 4px 12px; }
   #appBar .brand { display: flex; align-items: baseline; gap: 6px; align-self: center; white-space: nowrap; }
-  #appBar .appName { font-family: var(--font-serif); font-weight: 700; font-size: 1.05rem; }
+  #appBar .appName { font-family: var(--font-head); font-weight: 700; font-size: 1.05rem; }
   #appVer { font-size: .74rem; color: var(--muted); }
   #tabNav { display: flex; gap: 2px; }
   #tabNav button, #tabBar button {
@@ -114,12 +116,12 @@
   #holdLayout { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 20px; align-items: start; }
   #holdLayout > * { min-width: 0; }
   #posCards { display: none; gap: 10px; margin-top: 12px; }
-  .pcard { background: var(--panel2); border: 1px solid var(--border); border-radius: 4px; padding: 12px 14px; cursor: pointer; }
+  .pcard { background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; cursor: pointer; }
   .pcard.sel { border-color: var(--accent); }
   .pcard.flash { animation: rowflash 1.6s ease-out; }
   .pcTop { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
-  .pcMv { font-family: var(--font-mono); font-weight: 600; }
-  .pcSub, .pcPnl { font-family: var(--font-mono); font-size: .8rem; margin-top: 4px; }
+  .pcMv { font-weight: 600; }
+  .pcSub, .pcPnl { font-size: .8rem; margin-top: 4px; }
   .pcSub { color: var(--muted); }
   .epClose .lblBack { display: none; }
   @media (max-width: 1023px) {
@@ -160,12 +162,12 @@
   .calRow { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid var(--border); }
   .calRow:first-child { border-top: none; padding-top: 0; }
   .calRow.hit { background: rgba(var(--gold-rgb),.1); margin: 0 -8px; padding-left: 8px; padding-right: 8px; }
-  .calDate { flex: none; width: 52px; font-family: var(--font-mono); font-size: .84rem; color: var(--muted); }
+  .calDate { flex: none; width: 52px; font-size: .84rem; color: var(--muted); }
   .calMain { flex: 1; min-width: 0; font-size: .9rem; }
   .calMain small { display: block; color: var(--muted); font-size: .78rem; }
-  .calAmt { flex: none; font-family: var(--font-mono); font-size: .86rem; white-space: nowrap; }
+  .calAmt { flex: none; font-size: .86rem; white-space: nowrap; }
   .calDel { padding: 2px 8px; font-size: .8rem; color: var(--muted); }
-  .alertBox { align-items: flex-end; padding: 10px 12px; border: 1px solid var(--border); border-radius: 4px; background: var(--panel2); }
+  .alertBox { align-items: flex-end; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel2); }
   .alertChip { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 1px 4px 1px 8px; border: 1px solid var(--border); border-radius: 99px; color: var(--text); white-space: nowrap; }
   .alertChip button { border: none; padding: 0 4px; min-height: 0; font-size: .8rem; color: var(--muted); }
   #planAlertRow { align-items: center; margin: 0 0 12px; }
@@ -176,19 +178,19 @@
   /* 資產配置環圈圖 */
   .alloc { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
   .donut { width: 128px; height: 128px; flex: none; }
-  .donut text { font-family: var(--font-mono); font-size: 9px; font-weight: 600; fill: var(--muted); }
+  .donut text { font-size: 9px; font-weight: 600; fill: var(--muted); }
   .allocLegend { flex: 1 1 160px; display: grid; gap: 8px; font-size: .9rem; }
   .allocLegend > div:not(.allocWarn) { display: flex; align-items: center; gap: 8px; }
   .allocLegend i { width: 10px; height: 10px; border-radius: 2px; flex: none; }
-  .allocLegend b { margin-left: auto; font-family: var(--font-mono); }
+  .allocLegend b { margin-left: auto; }
   .allocWarn { color: var(--gold); font-size: .82rem; }
   h2 .hint { font-family: var(--font-sans); font-weight: 400; }
   /* 範例資料橫幅：JS 以 style.display 切換 flex/none（display 不寫在 CSS，避免 inline '' 回落問題） */
   #demoBar { align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; padding: 10px 16px;
-    background: rgba(var(--gold-rgb),.1); border: 1px solid var(--gold); border-radius: 4px; font-size: .86rem; }
+    background: rgba(var(--gold-rgb),.1); border: 1px solid var(--gold); border-radius: 12px; font-size: .86rem; }
   section, details.box {
     background: var(--panel); border: 1px solid var(--border);
-    border-radius: 6px; padding: 20px; margin-top: 20px; display: block;
+    border-radius: 18px; padding: 20px; margin-top: 20px; display: block;
   }
   section h2 { margin: 0 0 14px; font-size: 1.1rem; color: var(--accent); }
   details.box > summary { cursor: pointer; color: var(--accent); font-weight: 600; }
@@ -196,7 +198,7 @@
   label.field { display: flex; flex-direction: column; gap: 5px; font-size: .85rem; color: var(--muted); }
   input, select, button, textarea {
     font: inherit; color: var(--text); background: var(--panel2);
-    border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px;
+    border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px;
   }
   input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
   textarea { resize: vertical; min-height: 44px; }
@@ -227,20 +229,20 @@
   @keyframes twspin { to { transform: rotate(360deg); } }
   .working-dots::after { content: ''; animation: twdots 1.2s steps(4, end) infinite; }
   @keyframes twdots { 0% { content: ''; } 25% { content: '·'; } 50% { content: '··'; } 75% { content: '···'; } 100% { content: ''; } }
-  .seg { display: inline-flex; background: var(--panel2); border: 1px solid var(--border); border-radius: 4px; padding: 3px; gap: 3px; }
-  .seg button { flex: none; border: none; background: none; color: var(--muted); cursor: pointer; padding: 6px 14px; border-radius: 4px; font-size: .88rem; }
+  .seg { display: inline-flex; background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 3px; gap: 3px; }
+  .seg button { flex: none; border: none; background: none; color: var(--muted); cursor: pointer; padding: 6px 14px; border-radius: 9px; font-size: .88rem; }
   .seg button.on { background: var(--border); color: var(--text); }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
-  .card { background: var(--panel2); border: 1px solid var(--border); border-radius: 4px; padding: 12px 14px; }
+  .card { background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
   .card .k { font-size: .78rem; color: var(--muted); }
   .card .v { font-size: 1.12rem; font-weight: 700; margin-top: 2px; }
   .card .s { font-size: .75rem; color: var(--muted); margin-top: 2px; }
   .pos { color: var(--up); }
   .neg { color: var(--down); }
-  .tableWrap { position: relative; margin-top: 12px; border: 1px solid var(--border); border-radius: 4px; }
-  .tableScroll { overflow-x: auto; border-radius: 4px; }
+  .tableWrap { position: relative; margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; }
+  .tableScroll { overflow-x: auto; border-radius: 11px; }
   /* 捲動陰影提示：表格還有欄位可往右（或往左）捲時，邊緣出現漸層，避免「總損益」等右側欄位被默默藏揉 */
-  .tableWrap::before, .tableWrap::after { content: ''; position: absolute; top: 1px; bottom: 1px; width: 36px; pointer-events: none; opacity: 0; transition: opacity .15s; z-index: 3; border-radius: 4px; }
+  .tableWrap::before, .tableWrap::after { content: ''; position: absolute; top: 1px; bottom: 1px; width: 36px; pointer-events: none; opacity: 0; transition: opacity .15s; z-index: 3; border-radius: 11px; }
   .tableWrap::before { left: 1px; background: linear-gradient(90deg, rgba(var(--bg-rgb),.7), transparent); }
   .tableWrap::after  { right: 1px; background: linear-gradient(270deg, rgba(var(--bg-rgb),.7), transparent); }
   .tableWrap.more-l::before { opacity: 1; }
@@ -260,19 +262,19 @@
   .badge.us { color: var(--badge-us); border-color: var(--badge-us-bd); }
   .badge.bond { color: var(--badge-bond); border-color: var(--badge-bond-bd); }
   /* 持倉明細面板：移到表格外，永遠以可視寬度呈現，編輯／刪除 icon 不再被橫向捲動藏到最右邊 */
-  .expandPanel { background: var(--panel3); border: 1px solid var(--border); border-radius: 6px; padding: 20px; margin-top: 20px; }
+  .expandPanel { background: var(--panel3); border: 1px solid var(--border); border-radius: 18px; padding: 20px; margin-top: 20px; }
   /* 債券重估：現價旁的「估算」標籤、持倉表下方的估算提示列、明細裡的計算依據 */
-  .estTag { display: inline-block; margin-left: 6px; font-family: var(--font-sans); font-size: .7rem; padding: 0 6px; border: 1px solid var(--gold); border-radius: 4px; color: var(--gold); vertical-align: 1px; }
-  #bondEstBar { display: none; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 4px; background: var(--panel2); font-size: .85rem; }
-  .estBox { margin: 12px 0; border: 1px solid var(--border); border-radius: 4px; background: var(--panel); }
+  .estTag { display: inline-block; margin-left: 6px; font-family: var(--font-sans); font-size: .7rem; padding: 0 6px; border: 1px solid var(--gold); border-radius: 6px; color: var(--gold); vertical-align: 1px; }
+  #bondEstBar { display: none; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel2); font-size: .85rem; }
+  .estBox { overflow: hidden; margin: 12px 0; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
   .estBox > div { display: flex; gap: 12px; align-items: baseline; padding: 8px 12px; border-bottom: 1px solid var(--border); }
   .estBox > div:last-child { border-bottom: none; background: rgba(var(--gold-rgb),.12); }
-  .estBox .n { flex: none; width: 1.4em; color: var(--muted); font-family: var(--font-mono); font-size: .8rem; }
+  .estBox .n { flex: none; width: 1.4em; color: var(--muted); font-size: .8rem; }
   .estBox .t { flex: 1; min-width: 0; }
   .estBox .t small { display: block; color: var(--muted); font-size: .8rem; }
-  .estBox b { font-family: var(--font-mono); white-space: nowrap; }
+  .estBox b { white-space: nowrap; }
   .splitHint { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 14px;
-    border: 1px solid var(--gold); border-radius: 4px; background: rgba(var(--gold-rgb),.08); font-size: .9rem; }
+    border: 1px solid var(--gold); border-radius: 12px; background: rgba(var(--gold-rgb),.08); font-size: .9rem; }
   .splitHint > span:first-child { flex: 1 1 260px; }
   .splitHintBtns { display: flex; gap: 8px; }
   .epHead { display: flex; align-items: center; gap: 10px; font-size: .95rem; margin-bottom: 10px; }
@@ -294,30 +296,30 @@
   #tooltip {
     position: absolute; pointer-events: none; display: none;
     background: rgba(var(--bg-rgb),.95); border: 1px solid var(--border);
-    border-radius: 4px; padding: 6px 10px; font-size: .78rem; white-space: nowrap; z-index: 5;
+    border-radius: 6px; padding: 6px 10px; font-size: .78rem; white-space: nowrap; z-index: 5;
   }
   .legend { display: flex; gap: 18px; font-size: .8rem; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
   .legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
   .aiReport {
     margin-top: 16px; background: var(--panel2); border: 1px solid var(--border);
-    border-radius: 4px; padding: 16px 20px; display: none; overflow-x: auto;
+    border-radius: 12px; padding: 16px 20px; display: none; overflow-x: auto;
   }
   .aiReport h1, .aiReport h2, .aiReport h3, .aiReport h4 { color: var(--accent); margin: 14px 0 6px; }
   .aiReport h1 { font-size: 1.2rem; } .aiReport h2 { font-size: 1.1rem; } .aiReport h3 { font-size: 1rem; }
   .aiReport table { margin: 8px 0; } .aiReport th, .aiReport td { text-align: left; position: static; }
-  .aiReport code { background: var(--code); padding: 1px 6px; border-radius: 4px; font-size: .85em; }
-  .aiReport pre { background: var(--code); padding: 12px; border-radius: 4px; overflow-x: auto; }
+  .aiReport code { background: var(--code); padding: 1px 6px; border-radius: 6px; font-size: .85em; }
+  .aiReport pre { background: var(--code); padding: 12px; border-radius: 6px; overflow-x: auto; }
   .aiReport ul, .aiReport ol { padding-left: 22px; }
   .aiReport a { color: var(--accent); word-break: break-all; }
   .aiReport blockquote { border-left: 3px solid var(--accent); margin: 8px 0; padding: 2px 12px; color: var(--muted); }
   /* 追問 AI：報告下方的提問框（輸入＋快速追問 chips）；即時回答區沿用 .aiReport 外觀 */
-  .fuAsk { margin-top: 12px; background: var(--panel2); border: 1px solid var(--border); border-radius: 4px; padding: 12px 14px; }
+  .fuAsk { margin-top: 12px; background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
   .fuAsk textarea { width: 100%; box-sizing: border-box; resize: vertical; }
   .fuAsk .row { margin-top: 8px; gap: 10px; }
   .fuChips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .fuChips button { font-size: .78rem; padding: 4px 11px; border-radius: 99px; color: var(--muted); background: none; cursor: pointer; }
   .fuChips button:hover { border-color: var(--accent); color: var(--text); }
-  .aiReport h2 .fuCopy { float: right; margin: -2px 0 4px 12px; font-size: .75rem; font-weight: 400; padding: 3px 10px; border-radius: 4px; color: var(--muted); }
+  .aiReport h2 .fuCopy { float: right; margin: -2px 0 4px 12px; font-size: .75rem; font-weight: 400; padding: 3px 10px; border-radius: 12px; color: var(--muted); }
   .aiReport h2 .fuCopy:hover { color: var(--text); }
   .fuAsk.dragover { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(var(--accent-rgb),.25); }
   .fuFiles { display: none; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -617,7 +619,7 @@
   <div class="col">
   <section id="aiReportBox">
     <p class="hint" id="aiEmpty" style="margin:0">尚未產生報告。選好標的後按「產生個股 AI 分析」或「產生投資組合總評」，報告會顯示在這裡；歷史報告可用下拉選單回顧。</p>
-    <div id="aiMeta" style="display:none; align-items:center; gap:10px; margin-bottom:12px; padding:8px 12px; background:var(--panel2); border:1px solid var(--border); border-radius:4px; font-size:.82rem; color:var(--muted); flex-wrap:wrap;">
+    <div id="aiMeta" style="display:none; align-items:center; gap:10px; margin-bottom:12px; padding:8px 12px; background:var(--panel2); border:1px solid var(--border); border-radius:12px; font-size:.82rem; color:var(--muted); flex-wrap:wrap;">
       <select id="histSel" title="切換歷史報告（自動保留最近 20 份）" style="max-width:320px; font-size:.82rem; padding:5px 8px;"></select>
       <span id="aiMetaText"></span>
       <span style="flex:1"></span>
@@ -683,7 +685,7 @@
       </table></div>
     </div>
     <div class="hint" style="margin-top:8px">「AI 快篩總評」會把整張表交給 AI 排序評分（報告顯示於<b>下方專屬面板</b>並存入「AI 分析」的報告歷史——與「AI 分析」的個股分析<b>可同時對照</b>、互不覆蓋）；「深入」按鈕會把該檔帶入「AI 分析」直接抓資料，抓完即可產生完整個股分析。</div>
-    <div id="wsMeta" style="display:none; align-items:center; gap:10px; margin-top:12px; padding:8px 12px; background:var(--panel2); border:1px solid var(--border); border-radius:4px; font-size:.82rem; color:var(--muted);">
+    <div id="wsMeta" style="display:none; align-items:center; gap:10px; margin-top:12px; padding:8px 12px; background:var(--panel2); border:1px solid var(--border); border-radius:12px; font-size:.82rem; color:var(--muted);">
       <span id="wsMetaText"></span>
       <span style="flex:1"></span>
       <button id="wsCopyBtn" class="ghost">複製報告</button>
@@ -732,7 +734,7 @@
       </div>
       <div id="kolStatus" class="status"></div>
       <div id="kolChips" class="row" style="gap:8px"></div>
-      <div id="kolMeta" style="display:none; align-items:center; gap:10px; margin-top:12px; padding:8px 12px; background:var(--panel2); border:1px solid var(--border); border-radius:4px; font-size:.82rem; color:var(--muted);">
+      <div id="kolMeta" style="display:none; align-items:center; gap:10px; margin-top:12px; padding:8px 12px; background:var(--panel2); border:1px solid var(--border); border-radius:12px; font-size:.82rem; color:var(--muted);">
         <span id="kolMetaText"></span>
         <span style="flex:1"></span>
         <button id="kolCopyBtn" class="ghost">複製報告</button>
@@ -1015,7 +1017,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'v2.10.1';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
+const APP_VERSION = 'v2.11.0';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
 const $  = id => document.getElementById(id);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1105,6 +1107,7 @@ function applyTheme() {
 }
 if (sysDark && sysDark.addEventListener) sysDark.addEventListener('change', () => { if (db.settings.theme === 'auto') applyTheme(); });
 const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();   // 給 <canvas> 取主題色
+const CHART_FONT = '11px "Noto Sans TC", -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif';   // 圖表座標軸文字（與 --font-num 同字型）
 function posCcy(p) { return p.market === 'tw' ? 'TWD' : p.market === 'us' ? 'USD' : (p.bond.currency || 'USD'); }
 const MKT_NAME = { tw: '台股', us: '美股', bond: '債券' };
 
@@ -3159,7 +3162,7 @@ function drawChart(hoverIdx = -1) {
   const yAt = v => padT + (priceB - padT) * (1 - (v - lo) / (hi - lo));
 
   ctx.strokeStyle = cssVar('--border'); ctx.fillStyle = cssVar('--muted');
-  ctx.font = '11px "IBM Plex Mono", ui-monospace, Menlo, "PingFang TC", sans-serif'; ctx.lineWidth = 1;
+  ctx.font = CHART_FONT; ctx.lineWidth = 1;
   for (let s = 0; s <= 5; s++) {
     const v = lo + (hi - lo) * s / 5, y = yAt(v);
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
@@ -3407,7 +3410,7 @@ function drawPerfChart() {
   const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
   const xAt = i => padL + (W - padL - padR) * (dates.length === 1 ? .5 : i / (dates.length - 1));
   const yAt = v => padT + (H - padT - padB) * (1 - (v - lo) / (hi - lo));
-  ctx.strokeStyle = cssVar('--border'); ctx.fillStyle = cssVar('--muted'); ctx.font = '11px "IBM Plex Mono", ui-monospace, Menlo, sans-serif'; ctx.lineWidth = 1;
+  ctx.strokeStyle = cssVar('--border'); ctx.fillStyle = cssVar('--muted'); ctx.font = CHART_FONT; ctx.lineWidth = 1;
   for (let s = 0; s <= 5; s++) { const v = lo + (hi - lo) * s / 5, y = yAt(v); ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke(); ctx.textAlign = 'right'; ctx.fillText(v.toFixed(0), padL - 6, y + 4); }
   const ticks = Math.min(6, dates.length); ctx.textAlign = 'center';
   for (let s = 0; s < ticks; s++) { const i = Math.round(s * (dates.length - 1) / Math.max(1, ticks - 1)); ctx.fillText(dates[i].slice(2), xAt(i), H - 8); }

@@ -39,7 +39,15 @@ check('螢幕 CSS 無寫死色碼（都走變數）' + (bad.length ? '：' + bad
 const light = css.match(/:root\[data-theme="light"\]\s*\{([\s\S]*?)\}/)[1];
 const darkVars = [...css.match(/:root\s*\{([\s\S]*?)\n  \}/)[1].matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1]);
 check('淺色佈景覆寫了每一個顏色變數', darkVars.every(v => light.includes(v + ':')));
-check('紅漲綠跌未對調（淺色 --up 偏紅、--down 偏綠）', /--up:\s*#c0392b/.test(light) && /--down:\s*#1e8e5a/.test(light));
+// 紅漲綠跌：不綁死色碼，改看色相（--up 紅色分量最大、--down 綠色分量最大），深淺兩套都查
+const dark = css.match(/:root\s*\{([\s\S]*?)\n  \}/)[1];
+const rgbOf = (blk, v) => { const m = new RegExp(v + ':\\s*#([0-9a-f]{6})', 'i').exec(blk); return m ? [0, 2, 4].map(k => parseInt(m[1].slice(k, k + 2), 16)) : null; };
+const reddish = c => !!c && c[0] > c[1] && c[0] > c[2], greenish = c => !!c && c[1] > c[0] && c[1] > c[2];
+check('紅漲綠跌未對調（深淺兩套 --up 偏紅、--down 偏綠）', [dark, light].every(b => reddish(rgbOf(b, '--up')) && greenish(rgbOf(b, '--down'))));
+// rgba() 用的三原色必須與對應色碼一致（換配色時最容易漏改）
+const tripleOk = (blk, v) => { const c = rgbOf(blk, '--' + v), m = new RegExp('--' + v + '-rgb:\\s*([\\d, ]+)').exec(blk); return !!c && !!m && m[1].replace(/\s/g, '') === c.join(','); };
+check('--*-rgb 與對應色碼一致（深淺兩套）', [dark, light].every(b => ['bg', 'accent', 'gold', 'up', 'down'].every(v => tripleOk(b, v))));
+check('暖沙主題色值（淺色 --bg／--accent、深色 --bg／--accent）', /--bg:\s*#efe6d8/.test(light) && /--accent:\s*#3b4a8f/.test(light) && /--bg:\s*#1f1a14/.test(dark) && /--accent:\s*#a9b5f5/.test(dark));
 const js = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 check('<canvas> 不再用寫死色碼', !/ctx\.(fill|stroke)Style\s*=\s*'(#|rgb)/.test(js));
 check('設定有佈景主題下拉（auto／dark／light）', /id="themeSel"/.test(html) && ['auto', 'dark', 'light'].every(v => html.includes(`<option value="${v}">`)));
