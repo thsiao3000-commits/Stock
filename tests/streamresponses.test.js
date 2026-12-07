@@ -1,4 +1,4 @@
-// streamResponses 測試：reasoning summary 保活（v1.36.0）＋ 400 降級重試 ＋ 截斷回報
+// streamResponses 測試：reasoning summary 保活（v1.36.0）＋ 400 降級重試 ＋ 截斷回報 ＋ 背景模式斷線接回（v2.14.0）
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
@@ -29,13 +29,22 @@ function sseBody(events) {
 function okStream(events) { return { ok: true, status: 200, body: sseBody(events) }; }
 function err(status, message) { return { ok: false, status, json: async () => ({ error: { message } }) }; }
 
+// 送完這批事件後連線中斷（Safari 的 Load failed）
+function cutStream(events, msg) {
+  const enc = new TextEncoder(), payload = events.map(e => 'data: ' + JSON.stringify(e) + '\n\n').join('');
+  let n = 0;
+  return { ok: true, status: 200, body: { getReader: () => ({ read: async () => { if (n++ === 0) return { done: false, value: enc.encode(payload) }; throw new TypeError(msg || 'Load failed'); } }) } };
+}
+function okJson(obj) { return { ok: true, status: 200, json: async () => obj }; }
+
 global.fetch = async (url, opts) => {
-  calls.push(JSON.parse(opts.body));
+  calls.push(opts && opts.body ? JSON.parse(opts.body) : { GET: url });   // 接回用的 GET 沒有 body，記下網址
   if (!responses.length) throw new Error('no scripted response left');
   return responses.shift();
 };
 
 eval(src);   // 定義 readSSE / streamResponses / citeBlock
+bgSleep = async () => {};   // 接回的等待間隔在測試裡不真的等
 
 const NORMAL_EVENTS = [
   { type: 'response.created' },
@@ -133,6 +142,102 @@ function check(name, cond) { cond ? (pass++, console.log('  ✓', name)) : (fail
   calls = []; responses = [okStream(NORMAL_EVENTS)];
   rw = await streamResponses('k', 'gpt-6.1-sol', 'P', 'medium', () => {}, false, null, null, []);
   check('沒搜尋 → 0', rw.webSearches === 0);
+
+  // ════ 背景模式＋斷線接回（v2.14.0）════
+  const E = (seq, type, extra) => ({ type, sequence_number: seq, ...extra });
+  const RID = { response: { id: 'resp_1', status: 'in_progress' } };
+  const HEAD = [E(0, 'response.created', { response: { id: 'resp_1', status: 'queued' } }), E(1, 'response.in_progress', RID), E(2, 'response.output_text.delta', { delta: '## 報' })];
+  const USAGE = { input_tokens: 900, output_tokens: 210, total_tokens: 1110 };
+  const DONE = { id: 'resp_1', status: 'completed', usage: USAGE, output: [
+    { type: 'web_search_call', id: 'ws_1', status: 'completed', action: { type: 'search', query: 'q' } },
+    { type: 'message', content: [{ type: 'output_text', text: '## 報告全文', annotations: [{ type: 'url_citation', url: 'https://a.b/1', title: '新聞' }] }] } ] };
+  const run = (notes, onDelta) => streamResponses('k', 'gpt-6.2-sol', 'P', 'medium', onDelta || (() => {}), true, null, null, [], { background: true, onNote: notes ? (m => notes.push(m)) : undefined });
+  const rejects = async (fn) => { try { await fn(); return null; } catch (e) { return e; } };
+
+  console.log('H. 背景模式');
+  calls = []; responses = [okStream(NORMAL_EVENTS)];
+  await run();
+  check('啟用時請求帶 background:true 且仍為串流', calls[0].background === true && calls[0].stream === true);
+  calls = []; responses = [okStream(NORMAL_EVENTS)];
+  await streamResponses('k', 'gpt-6.2-sol', 'P', 'medium', () => {}, true, null, null, []);
+  check('未啟用（預設）時不帶 background', calls[0].background === undefined && calls[0].stream === true);
+  calls = []; responses = [cutStream(HEAD)];
+  check('未啟用時斷線 → 照舊拋出原始錯誤、不查狀態', (await rejects(() => streamResponses('k', 'gpt-6.2-sol', 'P', 'medium', () => {}, true, null, null, [], {}))) instanceof TypeError && calls.length === 1);
+  calls = []; responses = [err(400, "Unknown parameter: 'background'."), okStream(NORMAL_EVENTS)];
+  r = await run();
+  check('不支援背景模式 → 拿掉 background 重試、其餘參數保留', calls.length === 2 && calls[1].background === undefined && calls[1].reasoning.summary === 'auto' && calls[1].tools.length === 1 && r.text === '## 報告內容');
+  calls = []; responses = [err(400, 'Background mode is not available.'), err(400, 'Your organization must be verified to generate reasoning summaries.'), okStream(NORMAL_EVENTS)];
+  r = await run();
+  check('背景與 summary 接連被拒 → 逐一拿掉、第三次成功', calls.length === 3 && calls[2].background === undefined && calls[2].reasoning.summary === undefined && calls[2].reasoning.effort === 'medium' && r.text === '## 報告內容');
+
+  console.log('I. 串流中途斷線 → 回應還在跑 → 從斷點續串流');
+  let notes = [], seen = [];
+  calls = []; responses = [cutStream(HEAD), okJson({ id: 'resp_1', status: 'in_progress' }),
+    okStream([E(3, 'response.output_text.delta', { delta: '告' }), E(4, 'response.completed', { response: { id: 'resp_1', usage: USAGE } })])];
+  r = await run(notes, t => seen.push(t));
+  check('先查狀態、再帶 starting_after=最後序號 續串流', calls.length === 3 && calls[1].GET === 'https://api.openai.com/v1/responses/resp_1' && calls[2].GET === 'https://api.openai.com/v1/responses/resp_1?stream=true&starting_after=2');
+  check('正文無縫接上、不重複不遺漏', r.text === '## 報告' && seen.join('|') === '## 報|## 報告');
+  check('用量取自接回後的結尾事件', r.usage && r.usage.output_tokens === 210);
+  check('狀態列先後收到「接回中」「已接回」', notes[0] === '連線中斷，接回中' && notes[1] === '已接回，AI 繼續作業中');
+
+  console.log('J. 斷線期間回應已跑完 → 直接取回成品');
+  calls = []; responses = [cutStream(HEAD), okJson(DONE)];
+  r = await run();
+  check('只多一次 GET、不續串流', calls.length === 2 && calls[1].GET.endsWith('/resp_1'));
+  check('正文以取回的完整回應為準（蓋掉斷線前的半成品）', r.text.startsWith('## 報告全文'));
+  check('引用來源、用量、搜尋次數都取自完整回應', r.text.includes('[新聞](https://a.b/1)') && r.usage.input_tokens === 900 && r.webSearches === 1);
+  calls = []; responses = [okStream(HEAD), okJson(DONE)];
+  r = await run();
+  check('串流沒等到結尾事件就結束 → 一樣取回成品', calls.length === 2 && r.text.startsWith('## 報告全文'));
+
+  console.log('K. 接回後的重複事件與保活事件');
+  seen = [];
+  calls = []; responses = [cutStream(HEAD), okJson({ id: 'resp_1', status: 'queued' }), okStream([
+    E(2, 'response.output_text.delta', { delta: '## 報' }), { type: 'keepalive', sequence_number: 99 },
+    E(3, 'response.output_text.delta', { delta: '告' }), E(4, 'response.completed', { response: { id: 'resp_1', usage: USAGE } })])];
+  r = await run(null, t => seen.push(t));
+  check('重複送來的事件不重算、保活事件不影響序號', r.text === '## 報告' && seen.length === 2);
+
+  console.log('L. 接回途中的各種狀況');
+  calls = []; responses = [cutStream(HEAD), err(500, 'server error'), okJson(DONE)];
+  r = await run();
+  check('查狀態遇 5xx → 稍後再試', calls.length === 3 && r.text.startsWith('## 報告全文'));
+  calls = []; responses = [cutStream(HEAD), okJson({ id: 'resp_1', status: 'in_progress' }), err(400, 'cannot stream'), okJson({ id: 'resp_1', status: 'in_progress' }), err(400, 'cannot stream'), okJson(DONE)];
+  r = await run();
+  check('續串流被拒 → 改成定時查狀態直到跑完', calls.length === 6 && r.text.startsWith('## 報告全文'));
+  calls = []; responses = [cutStream(HEAD), okJson({ id: 'resp_1', status: 'in_progress' }), cutStream([E(3, 'response.output_text.delta', { delta: '告' })]), okJson({ id: 'resp_1', status: 'in_progress' }),
+    okStream([E(4, 'response.output_text.delta', { delta: '完' }), E(5, 'response.completed', { response: { id: 'resp_1', usage: USAGE } })])];
+  r = await run();
+  check('接回後又斷 → 再接一次、序號接續', r.text === '## 報告完' && calls[4].GET.endsWith('starting_after=3'));
+  calls = []; responses = [cutStream(HEAD), okJson({ id: 'resp_1', status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' }, usage: USAGE, output: [{ type: 'message', content: [{ type: 'output_text', text: '## 報告（截' }] }] })];
+  r = await run();
+  check('取回的回應為截斷 → 照樣回報截斷原因', r.truncated === 'max_output_tokens' && r.text === '## 報告（截');
+  calls = []; responses = [cutStream(HEAD), okJson({ id: 'resp_1', status: 'failed', error: { message: 'model overloaded' } })];
+  let ex = await rejects(run);
+  check('取回的回應為失敗 → 拋出原因', ex && /model overloaded/.test(ex.message));
+  calls = []; responses = [cutStream(HEAD), err(404, 'Response not found')];
+  ex = await rejects(run);
+  check('回應取不回（404）→ 明確報錯、不再重試', ex && /取不回/.test(ex.message) && /not found/.test(ex.message) && calls.length === 2);
+  calls = []; responses = [cutStream(HEAD)];   // 之後每次請求都失敗（網路沒回來）
+  ex = await rejects(run);
+  check('網路一直沒回來 → 重試 40 次後放棄並說明', ex && /接不回/.test(ex.message) && calls.length === 1 + 41);
+
+  console.log('M. 無法接回的情況照舊報錯');
+  calls = []; responses = [cutStream([{ type: 'response.output_text.delta', delta: 'x' }])];
+  ex = await rejects(run);
+  check('還沒拿到回應 id 就斷線 → 拋出原始錯誤、不查狀態', ex instanceof TypeError && ex.message === 'Load failed' && calls.length === 1);
+  calls = []; responses = [err(400, "Unknown parameter: 'background'."), cutStream(HEAD)];
+  ex = await rejects(run);
+  check('非背景模式斷線 → 拋出原始錯誤、不查狀態', ex instanceof TypeError && calls.length === 2);
+
+  console.log('N. 接線（純文字檢查）');
+  check('runAI 把接回進度交給狀態列、依設定決定是否用背景模式', html.includes('onSearch, onThink, atts, { onNote, background: useBackground() });') && html.includes('const onNote = msg => { phase = `${model} ${msg}`; };'));
+  check('設定有「斷線自動接回」下拉（自動／一律啟用／關閉）並記在本機', html.includes('<select id="bgModeSel">') && ['auto', 'on', 'off'].every(v => html.includes(`<option value="${v}"`)) && html.includes("localStorage.setItem('twbt_bgmode'") && html.includes("localStorage.getItem('twbt_bgmode')"));
+  check('「自動」只在手機／平板啟用（含自稱 Macintosh 的 iPadOS）', html.includes("return v === 'on' || (v !== 'off' && isMobileDevice());") && html.includes('navigator.maxTouchPoints > 1'));
+  check('作業期間螢幕恆亮：runAI／runGrok／三顆 AI 按鈕成對呼叫', (html.match(/^  wakeOn\(\);$/gm) || []).length === 2 && (html.match(/^    wakeOff\(\);$/gm) || []).length === 2 && html.includes('b ? wakeOn() : wakeOff();'));
+  check('回到前景時重新取得恆亮', html.includes("navigator.wakeLock.request('screen')") && html.includes("if (document.visibilityState === 'visible') wakeAcquire();"));
+  check('離開一陣子回到前景 → 主動斷開走接回（僅限可接回時）', html.includes('Date.now() - hiddenAt >= BG_AWAY_MS && ac && body.background && respId && !finished) ac.abort();'));
+  check('連線層錯誤換成看得懂的說明', (html.match(/throw netError\(e\);/g) || []).length === 2 && html.includes('與 AI 的連線中斷（${e.message}）'));
 
   console.log(fail === 0 ? `ALL ${pass} TESTS PASSED` : `${fail} TEST(S) FAILED`);
   process.exit(fail === 0 ? 0 : 1);

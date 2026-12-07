@@ -1,4 +1,4 @@
-// 報告卡片化測試（v2.12.0）：reportCards 把報告 Markdown 切成抬頭／章節卡／追問卡／引用來源卡／註記，mdToCards 轉成卡片 HTML
+// 報告卡片化測試（v2.12.0；v2.13.0 快篩／雷達面板也有「全部收合」）：reportCards 把報告 Markdown 切成抬頭／章節卡／追問卡／引用來源卡／註記，mdToCards 轉成卡片 HTML
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 function extract(startMarker, endMarker) {
@@ -100,7 +100,10 @@ check('範例報告：抬頭＋說明＋七章＋註記', kinds(bs) === 'head,pl
 const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
 check('四個輸出點都走 paintReport', count(html, /paintReport\(out, txt, true\);/g) === 2 && html.includes("paintReport($('aiOutput'), r.fullText, r.id === lastShownId);") && html.includes("paintReport($(prefix + 'Output'), entry.fullText);"));
 check('追問的即時回答區不切卡（非 .aiReport）', html.includes("el.classList.contains('aiReport') ? mdToCards(md) : mdToHtml(md)") && html.includes('<div id="fuOutput"></div>'));
-check('有「全部收合」按鈕並跟著卡片狀態更新', html.includes('id="aiFoldBtn"') && html.includes("$('aiOutput').addEventListener('toggle', syncFoldBtn, true)"));
+check('三個報告面板（AI 分析／快篩／雷達）都有「全部收合」按鈕', ['ai', 'ws', 'kol'].every(p => html.includes(`id="${p}FoldBtn" class="ghost" style="display:none"`) && html.includes(`id="${p}Output" class="aiReport"`)));
+check('按鈕跟著卡片狀態更新：畫完同步、點擊切換、接住每張卡的 toggle', html.includes('syncFoldBtn(el);') && html.includes("for (const pfx of ['ai', 'ws', 'kol']) {") && html.includes("out.addEventListener('toggle', () => syncFoldBtn(out), true);"));
+check('沒有對應按鈕的輸出區（追問即時回答）不處理', html.includes("const b = $(out.id.replace('Output', 'FoldBtn'));\n  if (!b) return;"));
+check('快篩／雷達資訊列可換行（手機三顆按鈕）', ['ws', 'kol'].every(p => new RegExp(`id="${p}Meta" style="[^"]*flex-wrap:wrap;"`).test(html)));
 check('「複製回答」按鈕掛在追問卡標頭、不連帶收合', html.includes("querySelectorAll('details.rcard[data-fu]')") && html.includes('e.preventDefault();   // 按鈕在卡片標頭'));
 check('卡片化時外框退場', /\.aiReport:has\(> \.rcards\) \{[^}]*background: none; border: none; padding: 0/.test(css));
 check('卡片與重點卡樣式', /\.rcard \{[^}]*border-radius: 12px/.test(css) && /\.rcard\.key \{ border-color: var\(--gold\)/.test(css));

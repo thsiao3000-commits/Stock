@@ -723,9 +723,10 @@
       </table></div>
     </div>
     <div class="hint" style="margin-top:8px">「AI 快篩總評」會把整張表交給 AI 排序評分（報告顯示於<b>下方專屬面板</b>並存入「AI 分析」的報告歷史——與「AI 分析」的個股分析<b>可同時對照</b>、互不覆蓋）；「深入」按鈕會把該檔帶入「AI 分析」直接抓資料，抓完即可產生完整個股分析。</div>
-    <div id="wsMeta" style="display:none; align-items:center; gap:10px; margin-top:12px; padding:8px 12px; background:var(--panel2); border:1px solid var(--border); border-radius:12px; font-size:.82rem; color:var(--muted);">
+    <div id="wsMeta" style="display:none; align-items:center; gap:10px; margin-top:12px; padding:8px 12px; background:var(--panel2); border:1px solid var(--border); border-radius:12px; font-size:.82rem; color:var(--muted); flex-wrap:wrap;">
       <span id="wsMetaText"></span>
       <span style="flex:1"></span>
+      <button id="wsFoldBtn" class="ghost" style="display:none" title="收合後只留各章標題，可當目錄用；點任一張卡片的標題可單獨展開或收合">全部收合</button>
       <button id="wsCopyBtn" class="ghost">複製報告</button>
       <button id="wsDlBtn" class="ghost">下載報告（.md）</button>
     </div>
@@ -772,9 +773,10 @@
       </div>
       <div id="kolStatus" class="status"></div>
       <div id="kolChips" class="row" style="gap:8px"></div>
-      <div id="kolMeta" style="display:none; align-items:center; gap:10px; margin-top:12px; padding:8px 12px; background:var(--panel2); border:1px solid var(--border); border-radius:12px; font-size:.82rem; color:var(--muted);">
+      <div id="kolMeta" style="display:none; align-items:center; gap:10px; margin-top:12px; padding:8px 12px; background:var(--panel2); border:1px solid var(--border); border-radius:12px; font-size:.82rem; color:var(--muted); flex-wrap:wrap;">
         <span id="kolMetaText"></span>
         <span style="flex:1"></span>
+        <button id="kolFoldBtn" class="ghost" style="display:none" title="收合後只留各章標題，可當目錄用；點任一張卡片的標題可單獨展開或收合">全部收合</button>
         <button id="kolCopyBtn" class="ghost">複製報告</button>
         <button id="kolDlBtn" class="ghost">下載報告（.md）</button>
       </div>
@@ -888,6 +890,13 @@
           <option value="grok-4.7">grok-4.7</option>
         </select>
       </label>
+      <label class="field">斷線自動接回（OpenAI 模型）
+        <select id="bgModeSel">
+          <option value="auto" selected>自動（手機／平板啟用）</option>
+          <option value="on">一律啟用</option>
+          <option value="off">關閉</option>
+        </select>
+      </label>
       <label class="field">台股手續費率 %
         <input id="twFee" type="number" value="0.1425" step="0.0001" min="0">
       </label>
@@ -909,6 +918,7 @@
       <label><input id="webSearchChk" type="checkbox" checked> AI 分析時用 web search（個股新聞；組合含債券時查發行人信用與美債殖利率）</label>
     </div>
     <div class="hint" style="margin-top:2px">web search 由所選 AI 模型的供應商（OpenAI 或 Claude）即時搜尋並附來源；會多一筆搜尋費用（每次搜尋 US$0.01，另加搜尋內容的 tokens；已計入用量標示與花費統計）、也稍慢。不需要時可取消勾選。</div>
+    <div class="hint" style="margin-top:2px">斷線自動接回：手機鎖定螢幕、切到別的 App 或網路瞬斷時，與 AI 的連線會被切斷（狀態列出現「Load failed」）。啟用後 OpenAI 的回應改在 OpenAI 端背景產生，斷線後回到本頁會自動接回、不必重跑也不重複計費；代價是每份報告約多等 10 秒才出第一個字，且中途關閉本頁後回應仍會跑完並計費。Claude 與 Grok 沒有這個機制。另外，AI 產生期間本頁會讓螢幕保持不熄（所有模型皆適用）。</div>
     <div class="hint" style="margin-top:2px">金鑰儲存方式：Twelve Data／FinMind／Finnhub／xAI／Claude 金鑰輸入後即<b>自動儲存</b>；OpenAI Key 則由上方勾選決定。所有金鑰都<b>只存在你這台裝置的瀏覽器（localStorage）</b>，本工具純前端、不會把金鑰上傳到任何伺服器；「匯出 JSON」預設也不含金鑰（可勾選包含）。</div>
     <details class="hintFold" id="taxParamsBox" style="margin:10px 0">
       <summary>稅務試算參數（每年請對照財政部與健保署公告；預設值查證於 2026-11-11）</summary>
@@ -975,7 +985,7 @@
           <li><b>算指標</b>：程式用價量算出 MA、RSI、MACD、KD、布林通道、ATR、OBV、量比、均量、52週高低等。</li>
           <li><b>組提示（Prompt）</b>：把算好的數字＋你的持倉成本，組成一份結構化提示交給 AI。</li>
           <li><b>AI 解讀</b>：AI 依固定章節（趨勢／支撐壓力／技術指標／相對大盤／籌碼與基本面／配息／你的持倉評估／風險／操作計畫表／**結論**）撰寫；最新新聞與美股估值由 AI 即時上網查並附來源。</li>
-          <li><b>卡片化呈現</b>：報告每一章是一張卡片，點卡片標題可單獨收合或展開；「操作計畫表」與「結論」用金色標示，方便先看重點。按報告上方的「全部收合」只留各章標題，可當目錄用。每則追問各自一張卡，引用來源預設收合。複製與下載的內容仍是完整的 Markdown。</li>
+          <li><b>卡片化呈現</b>：報告每一章是一張卡片，點卡片標題可單獨收合或展開；「操作計畫表」與「結論」用金色標示，方便先看重點。按報告上方的「全部收合」只留各章標題，可當目錄用（「AI 分析」、快篩總評、KOL 雷達三個報告面板都有這顆按鈕）。每則追問各自一張卡，引用來源預設收合。複製與下載的內容仍是完整的 Markdown。</li>
         </ol>
         <p style="margin:.5em 0"><b>報告會參考的指標：</b>技術面（MA／RSI／MACD／KD／布林通道／ATR／OBV／量比／均量／52週高低）、大盤對照、配息殖利率；台股另加三大法人、外資持股、融資融券、月營收年增、本益比／股價淨值比。每個名詞的白話解釋見下方 Q2。</p>
         <p style="margin:.5em 0;color:var(--gold)">⚠️ 報告僅供參考、不構成投資建議；AI 仍可能出錯，重要決策請自行查證。</p>
@@ -1056,7 +1066,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'v2.12.0';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
+const APP_VERSION = 'v2.14.0';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
 const $  = id => document.getElementById(id);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -4052,34 +4062,46 @@ function chatContent(prompt, atts) {
       : { type: 'file', file: { filename: a.name, file_data: a.dataUrl } }),
   ];
 }
-async function streamResponses(key, model, prompt, effort, onDelta, webSearch, onSearch, onThink, atts) {
+// ── 斷線接回（OpenAI 背景模式）的兩個小工具 ──
+function bgSleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+// 分頁在背景（iPhone 鎖定螢幕／切到別的 App）時先等它回到前景：iOS 暫停期間請求發不出去，硬試只會白白失敗
+function pageVisible() {
+  if (typeof document === 'undefined' || document.visibilityState !== 'hidden') return Promise.resolve();
+  return new Promise(r => {
+    const f = () => { if (document.visibilityState !== 'hidden') { document.removeEventListener('visibilitychange', f); r(); } };
+    document.addEventListener('visibilitychange', f);
+  });
+}
+const BG_MAX_FAILS = 40, BG_MAX_MS = 30 * 60 * 1000, BG_AWAY_MS = 5000;   // 接回：連續失敗上限（約 3 分鐘）／總時限／離開多久算「連線多半已死」
+// background:true＝回應在 OpenAI 端獨立跑完，與這條串流連線脫鉤。iPhone 鎖定螢幕或切到別的 App（Safari 被暫停）、
+// Safari 連續 60 秒沒收到資料、網路瞬斷，都會讓連線中斷（Load failed）——此時回應其實還在跑，用回應 id 就能接回：
+// 已完成 → 直接取回成品；還在跑 → 用 ?starting_after=序號 從斷點續串流。不必重跑、不重複計費。
+// 代價：背景回應要先排隊，實測約多等 8～10 秒才出第一個字——所以由設定決定是否啟用（opts.background）；opts.onNote(msg)＝通知狀態列目前在接回
+async function streamResponses(key, model, prompt, effort, onDelta, webSearch, onSearch, onThink, atts, opts) {
+  const { onNote, background } = opts || {};
+  const URL_R = 'https://api.openai.com/v1/responses', auth = { 'Authorization': 'Bearer ' + key };
   const body = { model, input: inputParts(prompt, atts), stream: true, max_output_tokens: 64000 };
+  if (background) body.background = true;
   // reasoning summary 兼作串流「保活」：Safari（NSURLSession）對 ~60 秒沒收到任何 bytes 的連線
   // 會直接砍線（Load failed）。長推理階段若沒有 summary 事件持續流動，正文還沒開始就會被切斷。
   body.reasoning = effort ? { effort, summary: 'auto' } : { summary: 'auto' };
   if (webSearch) { body.tools = [{ type: 'web_search' }]; body.tool_choice = 'auto'; }
-  const post = () => fetch('https://api.openai.com/v1/responses', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
-    body: JSON.stringify(body),
-  });
+  let ac = typeof AbortController === 'undefined' ? null : new AbortController();   // 目前這條串流連線（切回前景時可主動斷開、改走接回）
+  const sig = () => ac ? { signal: ac.signal } : {};
+  const post = () => fetch(URL_R, { method: 'POST', headers: { 'Content-Type': 'application/json', ...auth }, body: JSON.stringify(body), ...sig() });
   let res = await post();
-  if (!res.ok && res.status === 400 && body.reasoning) {
-    // 400 且與 reasoning／summary 相關 → 拿掉問題參數重試一次，保住 Responses API 與 web search
-    // （不能讓它落到 chat/completions 相容介面，那條路沒有 web search）：
-    // ① 組織未驗證不能用 summary（訊息含 verified/summaries）→ 只拿掉 summary、保留 effort
-    // ② 模型不支援 reasoning 參數（如自訂的非推理模型）→ 整個 reasoning 拿掉
+  // 400 → 依錯誤訊息拿掉有問題的參數重試，保住 Responses API 與 web search（不能讓它落到 chat/completions 相容介面，那條路沒有 web search）：
+  // ⓪ 不支援背景模式 → 拿掉 background（退回一般串流，斷線就無法接回）
+  // ① 組織未驗證不能用 summary（訊息含 verified/summaries）→ 只拿掉 summary、保留 effort
+  // ② 模型不支援 reasoning 參數（如自訂的非推理模型）→ 整個 reasoning 拿掉
+  for (let n = 0; !res.ok && res.status === 400 && n < 3; n++) {
     const e = await res.json().catch(() => ({}));
     const msg = e.error?.message || '';
-    if (/summar|verif/i.test(msg)) {
-      if (effort) body.reasoning = { effort }; else delete body.reasoning;
-      res = await post();
-    } else if (/reasoning/i.test(msg)) {
-      delete body.reasoning;
-      res = await post();
-    } else {
-      const err = new Error(msg || 'OpenAI HTTP 400'); err.status = 400; throw err;
-    }
+    if (body.background && /background/i.test(msg)) delete body.background;
+    else if (body.reasoning && body.reasoning.summary && /summar|verif/i.test(msg)) { if (effort) body.reasoning = { effort }; else delete body.reasoning; }
+    else if (body.reasoning && /reasoning/i.test(msg)) delete body.reasoning;
+    else { const err = new Error(msg || 'OpenAI HTTP 400'); err.status = 400; throw err; }
+    res = await post();
   }
   if (!res.ok) {
     const e = await res.json().catch(() => ({}));
@@ -4087,11 +4109,15 @@ async function streamResponses(key, model, prompt, effort, onDelta, webSearch, o
     err.status = res.status; throw err;
   }
   let full = '', failMsg = null, truncated = null, usage = null, finalOutput = null;
+  let respId = null, seq = -1, finished = false;   // 回應 id、已處理到的事件序號（續串流的起點）、是否已收到結尾事件
   const searchIds = new Set();   // 已完成的搜尋呼叫（計工具費用）：串流的 output_item.done 逐筆收，結尾事件有完整 output 時以它為準
   const isSearchCall = it => it && it.type === 'web_search_call' && (!it.action || it.action.type === 'search') && it.status !== 'failed';
   const anns = [];   // web search 引用（url_citation annotations）——過去只拼 delta、引用整批遺失，全靠模型自願把網址寫進正文
-  await readSSE(res, j => {
+  const handle = j => {
     const t = j.type || '';
+    if (t === 'keepalive') return;   // 背景串流的保活事件：不是回應內容，也不算進續串流的序號
+    if (Number.isFinite(j.sequence_number)) { if (j.sequence_number <= seq) return; seq = j.sequence_number; }   // 接回後重複送來的事件不重算
+    if (j.response && j.response.id) respId = j.response.id;
     if (j.response && j.response.usage) usage = j.response.usage;   // response.completed／incomplete 帶 usage（tokens 計費依據）
     if (j.response && Array.isArray(j.response.output) && (t === 'response.completed' || t === 'response.incomplete')) finalOutput = j.response.output;
     if (t === 'response.output_item.done' && isSearchCall(j.item)) searchIds.add(j.item.id || searchIds.size);
@@ -4101,7 +4127,70 @@ async function streamResponses(key, model, prompt, effort, onDelta, webSearch, o
     else if (t.includes('web_search')) { onSearch && onSearch(); }   // 正在搜尋新聞
     else if (t === 'response.incomplete') truncated = j.response?.incomplete_details?.reason || 'incomplete';
     else if (t === 'response.failed' || t === 'error') failMsg = j.response?.error?.message || j.error?.message || j.message || '串流中斷';
-  });
+    else if (t === 'response.cancelled') failMsg = '回應已被取消';
+    if (t === 'response.completed' || t === 'response.incomplete' || t === 'response.failed' || t === 'response.cancelled' || t === 'error') finished = true;
+  };
+  // 取回的完整回應物件（已跑完）→ 以它為準：正文、引用、用量、截斷原因
+  const applyFinal = r => {
+    const parts = (r.output || []).filter(it => it && it.type === 'message').flatMap(it => it.content || []).filter(c => c && c.type === 'output_text');
+    const txt = parts.map(c => c.text || '').join('');
+    if (txt) { full = txt; onDelta(full); }
+    const fa = parts.flatMap(c => c.annotations || []).filter(a => a && a.url);
+    if (fa.length) { anns.length = 0; anns.push(...fa); }
+    if (r.usage) usage = r.usage;
+    if (Array.isArray(r.output)) finalOutput = r.output;
+    if (r.status === 'incomplete') truncated = r.incomplete_details?.reason || 'incomplete';
+    else if (r.status === 'failed') failMsg = r.error?.message || 'AI 回應失敗';
+    else if (r.status === 'cancelled') failMsg = '回應已被取消';
+    finished = true;
+  };
+  const recover = async () => {
+    const t0 = Date.now();
+    let fails = 0;
+    while (!finished) {
+      await pageVisible();
+      onNote && onNote('連線中斷，接回中');
+      try {
+        const g = await fetch(`${URL_R}/${respId}`, { headers: auth });
+        if (!g.ok) {
+          if (g.status === 429 || g.status >= 500) throw new TypeError('HTTP ' + g.status);   // 暫時性錯誤 → 稍後再試
+          const e = await g.json().catch(() => ({}));
+          const err = new Error('連線中斷後取不回 AI 的回應：' + (e.error?.message || ('OpenAI HTTP ' + g.status)));
+          err.fatal = true; throw err;
+        }
+        const r = await g.json();
+        fails = 0;
+        if (r.status !== 'queued' && r.status !== 'in_progress') { applyFinal(r); break; }
+        // 還在跑 → 從斷點續串流（事件與原串流相同、序號接著往下），畫面繼續逐字顯示；續不上就留在迴圈裡定時查狀態
+        ac = typeof AbortController === 'undefined' ? null : new AbortController();
+        const sres = await fetch(`${URL_R}/${respId}?stream=true&starting_after=${seq}`, { headers: auth, ...sig() });
+        if (sres.ok) { onNote && onNote('已接回，AI 繼續作業中'); await readSSE(sres, handle); }
+      } catch (e) {
+        if (e && e.fatal) throw e;
+        if (++fails > BG_MAX_FAILS) throw new Error('連線中斷後接不回 AI 的回應（已重試 ' + BG_MAX_FAILS + ' 次）。請確認網路後重新產生。');
+      }
+      if (finished) break;
+      if (Date.now() - t0 > BG_MAX_MS) throw new Error('連線中斷後等了 30 分鐘仍未取得完整回應，已停止等待。請重新產生。');
+      await bgSleep(Math.min(1000 * (fails + 1), 5000));
+    }
+  };
+  // 離開一陣子才回到前景（手機鎖定螢幕、切 App）：連線多半已死，但 Safari 要等逾時才報錯 → 主動斷開，立刻走接回
+  let hiddenAt = 0;
+  const onVis = () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt >= BG_AWAY_MS && ac && body.background && respId && !finished) ac.abort();
+    hiddenAt = 0;
+  };
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVis);
+  try {
+    let dropped = null;
+    try { await readSSE(res, handle); } catch (e) { dropped = e; }
+    // 背景回應：連線中途斷掉、或串流沒等到結尾事件就結束 → 用回應 id 接回；不是背景回應（或連 id 都還沒拿到）就只能照舊報錯
+    if (!finished && body.background && respId) await recover();
+    else if (dropped) throw dropped;
+  } finally {
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVis);
+  }
   if (failMsg) throw new Error(failMsg);
   if (!full) { const err = new Error('Responses API 未回傳內容'); err.status = 400; throw err; }
   const webSearches = finalOutput ? finalOutput.filter(isSearchCall).length : searchIds.size;
@@ -4266,6 +4355,36 @@ async function streamXai(key, model, prompt, tools, onDelta) {
   if (!full) throw new Error('xAI Responses API 未回傳內容');
   return { text: full + xaiCiteBlock(cites, anns), truncated, usage };
 }
+/* ════════════════ AI 產生期間：螢幕恆亮＋連線中斷的說明 ════════════════ */
+// iPhone 的自動鎖定（預設 30 秒）一啟動，Safari 就被系統暫停、與 AI 的連線被切斷（Load failed）。
+// 產生報告常要一兩分鐘且不需要碰螢幕，所以作業期間用 Screen Wake Lock 讓螢幕不熄；頁面退到背景時系統會自動釋放，回到前景再取回。
+// 以計數管理（wakeOn／wakeOff 成對呼叫，可巢狀）；瀏覽器不支援或拒絕（如低耗電模式）就靜默略過
+let wakeLock = null, wakeWant = 0;
+async function wakeAcquire() {
+  if (!wakeWant || wakeLock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+  try {
+    const w = await navigator.wakeLock.request('screen');
+    if (!wakeWant) { w.release().catch(() => {}); return; }   // 等待期間作業已結束
+    wakeLock = w;
+    w.addEventListener('release', () => { if (wakeLock === w) wakeLock = null; });
+  } catch (_) {}
+}
+function wakeOn() { wakeWant++; wakeAcquire(); }
+function wakeOff() {
+  wakeWant = Math.max(0, wakeWant - 1);
+  if (!wakeWant && wakeLock) { const w = wakeLock; wakeLock = null; w.release().catch(() => {}); }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wakeAcquire(); });
+// 斷線自動接回（OpenAI 背景模式）是否啟用：設定為「自動」時只在手機／平板開（鎖定螢幕、切 App 最常斷線；桌機不必多等那 10 秒）
+// iPadOS 的 Safari 自稱 Macintosh，以多點觸控辨認
+const isMobileDevice = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+function useBackground() { const v = $('bgModeSel').value; return v === 'on' || (v !== 'off' && isMobileDevice()); }
+// 連線層錯誤（Safari「Load failed」、Chrome「Failed to fetch」等）換成看得懂的說明；其餘錯誤原樣傳回
+const NET_ERR_RE = /load failed|failed to fetch|network ?error|network connection|connection was lost|timed out|cancell?ed|aborted/i;
+function netError(e) {
+  if (!e || !(e instanceof TypeError || e.name === 'AbortError') || !NET_ERR_RE.test(e.message || '')) return e;
+  return new Error(`與 AI 的連線中斷（${e.message}）。常見原因：手機鎖定螢幕或切到別的 App（瀏覽器會暫停網頁並切斷連線）、網路瞬斷。請讓本頁留在前景再試一次。OpenAI 模型可在「設定」啟用「斷線自動接回」，斷線後不必重跑；Claude 與 Grok 無法接回、需重新產生。`);
+}
 // Grok 執行器：與 runAI 相同的作業動畫（轉圈＋秒數＋階段），但走 xAI 端點、模型依「AI 搜尋模型」設定（預設 grok-4.3，x_search 官方建議模型）
 async function runGrok(prompt, tools, statusEl, outEl) {
   const key = (db.settings.xaiKey || '').trim();
@@ -4293,6 +4412,7 @@ async function runGrok(prompt, tools, statusEl, outEl) {
     lastPaint = now;
     paintReport(out, txt, true);
   };
+  wakeOn();
   try {
     const r = await streamXai(key, model, prompt, tools, paint);
     paint(r.text, true);
@@ -4301,8 +4421,11 @@ async function runGrok(prompt, tools, statusEl, outEl) {
     const toolFee = xaiToolFee(r.usage);   // x_search 工具費（依 xAI 回報的抓取貼文／帳號數）；未回報明細 → null、標示「不含工具費」
     recordUsage(model, usage, cost, toolFee ? toolFee.cost : 0);   // 累計到「AI 花費統計」（含工具費）
     return { text: r.text, model, truncated: r.truncated, usage, cost, toolFee, usageText: usageLabel(usage, cost, tools && tools.length ? 'x_search' : '', toolFee) };
+  } catch (e) {
+    throw netError(e);   // 連線層錯誤換成看得懂的說明
   } finally {
     clearInterval(timer);
+    wakeOff();
   }
 }
 async function streamChat(key, model, prompt, onDelta, atts) {
@@ -4362,11 +4485,13 @@ async function runAI(prompt, statusEl, opts) {
   let searched = false;   // 是否真的呼叫了 web search（費用標示要註明工具費另計）
   const onSearch = () => { searched = true; if (chars === 0) phase = `${model} 搜尋新聞中`; };   // 撰寫前若在搜尋，顯示之
   const onThink = d => { thinkChars += d.length; if (chars === 0) phase = `${model} 思考中`; };   // 收到思考摘要 → 從搜尋切回思考
+  const onNote = msg => { phase = `${model} ${msg}`; };   // 斷線接回的進度（OpenAI 背景模式）；之後收到內容會自動切回「撰寫中」
+  wakeOn();
   try {
     let r;
     if (claude) r = await streamClaude(key, model, prompt, effort, paint, webSearch, onSearch, onThink, atts);
     else try {
-      r = await streamResponses(key, model, prompt, effort, paint, webSearch, onSearch, onThink, atts);
+      r = await streamResponses(key, model, prompt, effort, paint, webSearch, onSearch, onThink, atts, { onNote, background: useBackground() });
     } catch (e) {
       if ([400, 404, 422].includes(e.status)) {
         phase = `${model} 改用相容介面`;   // 退回 chat/completions（不支援 web_search）
@@ -4379,8 +4504,11 @@ async function runAI(prompt, statusEl, opts) {
     const toolFee = webSearchFee(r.webSearches);   // web search 工具費（依回應回報的搜尋次數）；次數未知 → null、有搜尋時標示「不含工具費」
     recordUsage(model, usage, cost, toolFee ? toolFee.cost : 0);   // 累計到「AI 花費統計」（含工具費）
     return { text: r.text, model, truncated: r.truncated, usage, cost, toolFee, usageText: usageLabel(usage, cost, searched || toolFee ? 'web search' : '', toolFee) };
+  } catch (e) {
+    throw netError(e);   // 連線層錯誤（Load failed 等）換成看得懂的說明
   } finally {
     clearInterval(timer);   // 停動畫；最終的 ✅／❌ 訊息由呼叫端覆蓋
+    wakeOff();
   }
 }
 
@@ -4922,7 +5050,6 @@ function showReport(r) {
   paintReport($('aiOutput'), r.fullText, r.id === lastShownId);   // 同一份報告重繪（追問完成後）→ 保留卡片的收合狀態
   lastShownId = r.id;
   $('aiOutput').style.display = 'block';
-  syncFoldBtn();
   const nq = fuCount(r.fullText);
   $('aiMetaText').textContent = `產生於 ${r.ts}` + (nq ? `　·　含 ${nq} 則追問` : '');
   $('aiMeta').style.display = 'flex';
@@ -5142,7 +5269,10 @@ const fuAskBox = document.querySelector('#fuBox .fuAsk');   // 拖放到整個�
 ['dragleave', 'drop'].forEach(ev => fuAskBox.addEventListener(ev, e => { e.preventDefault(); fuAskBox.classList.remove('dragover'); }));
 fuAskBox.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) addFuFiles(e.dataTransfer.files); });
 function fuEntry() { return reportHist.find(r => r.id === lastShownId) || null; }   // 目前顯示中的報告（可能已被歷史擠掉 → null）
-function setAiBusy(b) { for (const id of ['aiBtn', 'pfBtn', 'fuBtn']) $(id).disabled = b; }   //「AI 分析」的三顆 AI 按鈕同進退
+function setAiBusy(b) {   //「AI 分析」的三顆 AI 按鈕同進退；作業期間螢幕恆亮（成對呼叫）
+  for (const id of ['aiBtn', 'pfBtn', 'fuBtn']) $(id).disabled = b;
+  b ? wakeOn() : wakeOff();
+}
 // showReport 時呼叫：範例報告不給追問（虛構數據）；其餘依類型換快速追問、收起上一輪的即時輸出與狀態
 function renderFuBox(r) {
   const box = $('fuBox');
@@ -5222,19 +5352,26 @@ function paintReport(el, md, keep) {
   const was = keep ? [...el.querySelectorAll('details.rcard')].map(d => d.open) : [];
   el.innerHTML = el.classList.contains('aiReport') ? mdToCards(md) : mdToHtml(md);
   el.querySelectorAll('details.rcard').forEach((d, i) => { if (i < was.length) d.open = was[i]; });
+  syncFoldBtn(el);
 }
-//「全部收合／全部展開」：收合後只剩各章標題，當目錄用；按鈕文字跟著卡片狀態走
-function syncFoldBtn() {
-  const cards = [...$('aiOutput').querySelectorAll('details.rcard')], b = $('aiFoldBtn');
+//「全部收合／全部展開」（「AI 分析」、快篩總評、KOL 雷達三個報告面板各一顆）：收合後只剩各章標題，當目錄用；按鈕文字跟著卡片狀態走
+// 按鈕 id＝輸出區 id 的 Output 換成 FoldBtn（aiOutput → aiFoldBtn）；追問的即時回答區沒有這顆按鈕
+function syncFoldBtn(out) {
+  const b = $(out.id.replace('Output', 'FoldBtn'));
+  if (!b) return;
+  const cards = [...out.querySelectorAll('details.rcard')];
   b.style.display = cards.length > 1 ? '' : 'none';
   b.textContent = cards.some(d => d.open) ? '全部收合' : '全部展開';
 }
-$('aiFoldBtn').addEventListener('click', () => {
-  const cards = [...$('aiOutput').querySelectorAll('details.rcard')], open = !cards.some(d => d.open);
-  cards.forEach(d => { d.open = open; });
-  syncFoldBtn();
-});
-$('aiOutput').addEventListener('toggle', syncFoldBtn, true);   // toggle 事件不冒泡 → 用 capture 接住每張卡片的收合
+for (const pfx of ['ai', 'ws', 'kol']) {
+  const out = $(pfx + 'Output');
+  $(pfx + 'FoldBtn').addEventListener('click', () => {
+    const cards = [...out.querySelectorAll('details.rcard')], open = !cards.some(d => d.open);
+    cards.forEach(d => { d.open = open; });
+    syncFoldBtn(out);
+  });
+  out.addEventListener('toggle', () => syncFoldBtn(out), true);   // toggle 事件不冒泡 → 用 capture 接住每張卡片的收合
+}
 
 /* ── 極簡 Markdown 轉 HTML ── */
 function mdToHtml(md) {
@@ -5519,6 +5656,7 @@ function bindSettings() {
   });
   $('effortSel').addEventListener('change', () => localStorage.setItem('twbt_effort', $('effortSel').value));
   $('searchModelSel').addEventListener('change', () => localStorage.setItem('twbt_searchmodel', $('searchModelSel').value));
+  $('bgModeSel').addEventListener('change', () => localStorage.setItem('twbt_bgmode', $('bgModeSel').value));   // 每台裝置各自記住（手機與桌機需求不同），不隨匯出／匯入帶走
   $('personaSel').addEventListener('change', () => {
     localStorage.setItem('twbt_persona', $('personaSel').value);
     $('customPersonaWrap').style.display = $('personaSel').value === '__custom__' ? '' : 'none';
@@ -5679,6 +5817,8 @@ function restorePrefsUI() {
   if (savedEffort != null && [...$('effortSel').options].some(o => o.value === savedEffort)) $('effortSel').value = savedEffort;
   const savedSearchModel = localStorage.getItem('twbt_searchmodel');
   if (savedSearchModel && [...$('searchModelSel').options].some(o => o.value === savedSearchModel)) $('searchModelSel').value = savedSearchModel;
+  const savedBg = localStorage.getItem('twbt_bgmode');
+  if (savedBg && [...$('bgModeSel').options].some(o => o.value === savedBg)) $('bgModeSel').value = savedBg;
   const savedPersona = localStorage.getItem('twbt_persona');
   if (savedPersona != null && [...$('personaSel').options].some(o => o.value === savedPersona)) $('personaSel').value = savedPersona;
   $('cpName').value = db.settings.cpName || '';
