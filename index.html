@@ -312,6 +312,40 @@
   .aiReport ul, .aiReport ol { padding-left: 22px; }
   .aiReport a { color: var(--accent); word-break: break-all; }
   .aiReport blockquote { border-left: 3px solid var(--accent); margin: 8px 0; padding: 2px 12px; color: var(--muted); }
+  /* 報告卡片化：內容切成卡片（.rcards）時外框退場——抬頭一塊、每章一張可收合的卡、每則追問一張、引用來源一張 */
+  .aiReport:has(> .rcards) { background: none; border: none; padding: 0; overflow: visible; }
+  .rcards > * + * { margin-top: 12px; }
+  .rcTitle { padding: 0 2px; }
+  .aiReport .rcTitle h1 { margin: 0 0 8px; font-size: 1.25rem; line-height: 1.4; }
+  .rcMeta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+  .rcMeta span { font-size: .76rem; color: var(--muted); padding: 2px 10px; border: 1px solid var(--border); border-radius: 99px; background: var(--panel2); }
+  .rcMeta b { font-weight: 600; }
+  .rcard { display: block; background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .rcard > summary { display: flex; align-items: center; gap: 10px; padding: 11px 16px; cursor: pointer; list-style: none; -webkit-user-select: none; user-select: none; }
+  .rcard > summary::-webkit-details-marker { display: none; }
+  .rcard > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .rcard > summary::after { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 3px 2px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .15s; }
+  .rcard:not([open]) > summary::after { transform: rotate(-45deg); margin-bottom: 0; }
+  .rcard[open] > summary { border-bottom: 1px solid var(--border); }
+  .aiReport .rcard > summary h2 { flex: 1; min-width: 0; margin: 0; font-size: 1.05rem; line-height: 1.45; color: var(--text); }
+  .rcNo { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 99px;
+    background: rgba(var(--accent-rgb),.14); color: var(--accent); font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .rcCount { flex: none; font-size: .76rem; color: var(--muted); }
+  .rcBody { padding: 2px 16px 10px; overflow-x: auto; }
+  .rcBody > :first-child { margin-top: 10px; }
+  .rcBody > :last-child { margin-bottom: 4px; }
+  .rcard.plain > .rcBody { padding-top: 0; }
+  /* 重點卡（結論／操作計畫／行動清單）：金色外框與標頭，一眼找到「現在該怎麼做」 */
+  .rcard.key { border-color: var(--gold); }
+  .rcard.key > summary { background: rgba(var(--gold-rgb),.1); }
+  .rcard.key[open] > summary { border-bottom-color: rgba(var(--gold-rgb),.45); }
+  .rcard.key .rcNo { background: rgba(var(--gold-rgb),.2); color: var(--gold); }
+  .rcard.fu .rcNo { background: var(--accent); color: var(--on-accent); }
+  .aiReport .rcard.cite > summary h2 { font-family: var(--font-sans); font-size: .9rem; font-weight: 600; color: var(--muted); }
+  .rcard.cite > .rcBody { font-size: .85rem; }
+  .rcNote { padding: 0 4px; font-size: .8rem; color: var(--muted); }
+  .rcNote p { margin: 4px 0; }
+  @media (max-width: 600px) { .rcard > summary { padding: 10px 12px; gap: 8px; } .rcBody { padding: 2px 12px 8px; } }
   /* 追問 AI：報告下方的提問框（輸入＋快速追問 chips）；即時回答區沿用 .aiReport 外觀 */
   .fuAsk { margin-top: 12px; background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
   .fuAsk textarea { width: 100%; box-sizing: border-box; resize: vertical; }
@@ -319,8 +353,8 @@
   .fuChips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .fuChips button { font-size: .78rem; padding: 4px 11px; border-radius: 99px; color: var(--muted); background: none; cursor: pointer; }
   .fuChips button:hover { border-color: var(--accent); color: var(--text); }
-  .aiReport h2 .fuCopy { float: right; margin: -2px 0 4px 12px; font-size: .75rem; font-weight: 400; padding: 3px 10px; border-radius: 12px; color: var(--muted); }
-  .aiReport h2 .fuCopy:hover { color: var(--text); }
+  .rcard > summary .fuCopy { flex: none; font-size: .75rem; font-weight: 400; padding: 3px 10px; border-radius: 12px; color: var(--muted); }
+  .rcard > summary .fuCopy:hover { color: var(--text); }
   .fuAsk.dragover { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(var(--accent-rgb),.25); }
   .fuFiles { display: none; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .fuFiles span { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; padding: 3px 6px 3px 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--panel); color: var(--text); max-width: 100%; }
@@ -344,6 +378,9 @@
     .expandPanel, .txTable td.act { background: #fff; box-shadow: none; }
     .aiReport { background: #fff; border: none; padding: 0; overflow: visible; }
     .aiReport code, .aiReport pre { background: #f2f2f2; }
+    .rcard, .rcard.key > summary, .rcMeta span { background: #fff; }
+    .rcard > summary::after { display: none; }
+    .rcBody { overflow: visible; }
     a { color: #0b5cad; }
   }
 </style>
@@ -618,11 +655,12 @@
   </div>
   <div class="col">
   <section id="aiReportBox">
-    <p class="hint" id="aiEmpty" style="margin:0">尚未產生報告。選好標的後按「產生個股 AI 分析」或「產生投資組合總評」，報告會顯示在這裡；歷史報告可用下拉選單回顧。</p>
+    <p class="hint" id="aiEmpty" style="margin:0">尚未產生報告。選好標的後按「產生個股 AI 分析」或「產生投資組合總評」，報告會以卡片顯示在這裡（每章一張，點標題可收合）；歷史報告可用下拉選單回顧。</p>
     <div id="aiMeta" style="display:none; align-items:center; gap:10px; margin-bottom:12px; padding:8px 12px; background:var(--panel2); border:1px solid var(--border); border-radius:12px; font-size:.82rem; color:var(--muted); flex-wrap:wrap;">
       <select id="histSel" title="切換歷史報告（自動保留最近 20 份）" style="max-width:320px; font-size:.82rem; padding:5px 8px;"></select>
       <span id="aiMetaText"></span>
       <span style="flex:1"></span>
+      <button id="aiFoldBtn" class="ghost" style="display:none" title="收合後只留各章標題，可當目錄用；點任一張卡片的標題可單獨展開或收合">全部收合</button>
       <button id="planAlertBtn" class="ghost" style="display:none" title="從報告的操作計畫表抓出價位，設為到價提醒">將價位設為提醒</button>
       <button id="aiCopyBtn" class="ghost">複製報告</button>
       <button id="aiDownloadBtn" class="ghost">下載報告（.md）</button>
@@ -937,6 +975,7 @@
           <li><b>算指標</b>：程式用價量算出 MA、RSI、MACD、KD、布林通道、ATR、OBV、量比、均量、52週高低等。</li>
           <li><b>組提示（Prompt）</b>：把算好的數字＋你的持倉成本，組成一份結構化提示交給 AI。</li>
           <li><b>AI 解讀</b>：AI 依固定章節（趨勢／支撐壓力／技術指標／相對大盤／籌碼與基本面／配息／你的持倉評估／風險／操作計畫表／**結論**）撰寫；最新新聞與美股估值由 AI 即時上網查並附來源。</li>
+          <li><b>卡片化呈現</b>：報告每一章是一張卡片，點卡片標題可單獨收合或展開；「操作計畫表」與「結論」用金色標示，方便先看重點。按報告上方的「全部收合」只留各章標題，可當目錄用。每則追問各自一張卡，引用來源預設收合。複製與下載的內容仍是完整的 Markdown。</li>
         </ol>
         <p style="margin:.5em 0"><b>報告會參考的指標：</b>技術面（MA／RSI／MACD／KD／布林通道／ATR／OBV／量比／均量／52週高低）、大盤對照、配息殖利率；台股另加三大法人、外資持股、融資融券、月營收年增、本益比／股價淨值比。每個名詞的白話解釋見下方 Q2。</p>
         <p style="margin:.5em 0;color:var(--gold)">⚠️ 報告僅供參考、不構成投資建議；AI 仍可能出錯，重要決策請自行查證。</p>
@@ -1017,7 +1056,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'v2.11.0';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
+const APP_VERSION = 'v2.12.0';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
 const $  = id => document.getElementById(id);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -3583,6 +3622,8 @@ $('wlBody').addEventListener('click', e => {
   showTab('ai');
   $('fetchBtn').click();
 });
+// 報告排版指示（個股／組合／快篩／雷達共用）：每一節用二級標題起頭，畫面才能把每節切成一張卡片（mdToCards）
+const cardFmt = ex => `（**排版**：每一節請以 Markdown 二級標題獨立一行開頭，格式為「## 編號. 名稱」（例：「## 1. ${ex}」）；節內的小標請用三級標題「###」或粗體，不要用一級標題。）`;
 function buildWatchPrompt() {
   const rows = (watchData?.rows || []).filter(r => !r.err);
   const pKey = selectedPersona();
@@ -3603,6 +3644,7 @@ ${personaBlock}
 ${lines.join('\n')}
 ${profileBlock}
 請依下列格式輸出（繁體中文、Markdown）：
+${cardFmt('排序表')}
 1. **排序表**：依短中期吸引力排序全部標的，**務必用 Markdown 表格**，欄位為｜排名｜標的｜評分(1–10)｜一句話理由｜建議（深入研究／再觀察／略過）｜。
 2. **前 2 名簡評**：各 3～5 句——吸引點、主要風險、合理的進場觀察價位區間（需為具體數字）。
 3. **提醒**：本快篩僅含價量數據；對標為「深入研究」者，請先執行完整個股分析（含籌碼、基本面、消息面）再做決策。
@@ -3692,6 +3734,7 @@ ${buckets.length > 1 ? `
 - **另類提及**：其餘一切——反向指標（批評他人操作時提到）、看空或減碼、僅順帶引用（如反駁第三方報告時提到）、語氣中性不明。**不確定歸哪類時，一律歸「另類提及」**。
 
 請依下列格式輸出（繁體中文、Markdown）：
+${cardFmt('主要點名清單表')}
 1. **主要點名清單表**（務必用 Markdown 表格）：｜代號｜公司名稱｜發文日期｜發文時提及的價位（若有）｜一句話論點｜貼文連結｜
    - **發文日期是最重要的欄位**：使用者要靠日期與當時價位，自行判斷現在跟進是否太晚。
    - **排序固定**：依發文日期**由新到舊**；同日者依代號字母序。
@@ -3715,6 +3758,7 @@ function buildKolPrompt(name, market, days = 60) {
 收錄標準分兩類（**標準務必嚴格一致**，讓多次執行的結果穩定可比）：**主要點名**＝本人明確看好、持有、買進、加碼或積極闡述其投資價值；**另類提及**＝其餘一切（反向指標、看空減碼、順帶引用、語氣不明）。**不確定歸哪類時，一律歸「另類提及」**。
 
 請依下列格式輸出（繁體中文、Markdown）：
+${cardFmt('主要點名清單表')}
 1. **主要點名清單表**（務必用 Markdown 表格）：｜代號｜公司名稱｜提及日期｜提及時價位（若可查）｜一句話論點｜來源連結｜
    - **提及日期是最重要的欄位**：盡量精確到日；只能確定大概就寫「約 2026-06 中旬」；日期完全無法確認的條目請在論點欄註明「日期未確認」。使用者要靠日期與當時價位自行判斷現在跟進是否太晚。
    - **排序固定**：依提及日期**由新到舊**；同日者依代號字母序。
@@ -4247,7 +4291,7 @@ async function runGrok(prompt, tools, statusEl, outEl) {
     const now = performance.now();
     if (!force && now - lastPaint < 120) return;
     lastPaint = now;
-    out.innerHTML = mdToHtml(txt);
+    paintReport(out, txt, true);
   };
   try {
     const r = await streamXai(key, model, prompt, tools, paint);
@@ -4313,7 +4357,7 @@ async function runAI(prompt, statusEl, opts) {
     const now = performance.now();
     if (!force && now - lastPaint < 120) return;
     lastPaint = now;
-    out.innerHTML = mdToHtml(txt);
+    paintReport(out, txt, true);
   };
   let searched = false;   // 是否真的呼叫了 web search（費用標示要註明工具費另計）
   const onSearch = () => { searched = true; if (chars === 0) phase = `${model} 搜尋新聞中`; };   // 撰寫前若在搜尋，顯示之
@@ -4663,6 +4707,7 @@ ${csvOf(daily60)}
 ${posBlock}
 ${cashS.block}${reviewBlock}${profileBlock}
 請依下列章節撰寫：
+${cardFmt('趨勢研判')}
 （**開始前先自我檢查**：若你本次無法使用網路搜尋（web search），請在報告**最開頭**獨立標註一行「⚠️ 本次 AI 未啟用網路搜尋 → forward PE／分析師目標價／機構或內部人持股／最新新聞可能從缺或過時，建議開啟搜尋功能後重新產生」，其餘章節仍照常以上方已提供的數據撰寫；若能正常搜尋則無需此行。）
 ${reviewInstr}${cashS.instr}1. 趨勢研判（短期看日線、中長期看週線，分別說明）
 2. 支撐與壓力位（給出具體價位與理由；可結合均線、布林通道、前波高低與量價密集區）
@@ -4761,6 +4806,7 @@ ${lines.join('\n')}
 - 個別部位占比：${weights || '—'}${rebPromptLine()}
 ${cashP.block}${profileBlock}${bondNote}
 請依下列章節撰寫：
+${cardFmt('資產配置與集中度')}
 ${bondCheck}${cashP.instr}1. 資產配置與集中度（單一標的、市場、幣別的集中風險）
 2. 幣別與市場風險（台幣 vs 美元曝險、利率與匯率敏感度）
 3. 各部位簡評（特別針對大幅獲利或虧損的部位，給出處理思路）
@@ -4873,9 +4919,10 @@ function renderHistSel() {
 }
 function showReport(r) {
   lastReport = { fullText: r.fullText, filename: r.filename };
+  paintReport($('aiOutput'), r.fullText, r.id === lastShownId);   // 同一份報告重繪（追問完成後）→ 保留卡片的收合狀態
   lastShownId = r.id;
-  $('aiOutput').innerHTML = mdToHtml(r.fullText);
   $('aiOutput').style.display = 'block';
+  syncFoldBtn();
   const nq = fuCount(r.fullText);
   $('aiMetaText').textContent = `產生於 ${r.ts}` + (nq ? `　·　含 ${nq} 則追問` : '');
   $('aiMeta').style.display = 'flex';
@@ -4919,7 +4966,7 @@ function setPanelReport(prefix, title, model, markdown, filenameBase, usageText,
   renderHistSel();
   if (lastShownId) $('histSel').value = lastShownId;   //「AI 分析」的顯示與下拉選取維持原樣
   panelLast[prefix] = entry;
-  $(prefix + 'Output').innerHTML = mdToHtml(entry.fullText);
+  paintReport($(prefix + 'Output'), entry.fullText);
   $(prefix + 'Output').style.display = 'block';
   $(prefix + 'MetaText').textContent = `產生於 ${ts.full}（已存入「AI 分析」的報告歷史）`;
   $(prefix + 'Meta').style.display = 'flex';
@@ -5109,17 +5156,18 @@ function renderFuBox(r) {
 // 報告裡每則「💬 追問 N」標題右側加「複製回答」：只複製該則回答的 Markdown（不含問題與引言列）
 function addFuCopyBtns(r) {
   const parts = followupParts(r.fullText);
-  $('aiOutput').querySelectorAll('h2').forEach(h => {
-    const m = /^💬 追問 (\d+)/.exec(h.textContent), p = m && parts.find(x => x.n === +m[1]);
+  $('aiOutput').querySelectorAll('details.rcard[data-fu]').forEach(card => {   // 每則追問一張卡（mdToCards），按鈕放在卡片標頭
+    const p = parts.find(x => x.n === +card.dataset.fu);
     if (!p || !p.answer) return;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'ghost fuCopy'; b.textContent = '複製回答'; b.title = `複製追問 ${p.n} 的回答（Markdown）`;
-    b.onclick = async () => {
+    b.onclick = async e => {
+      e.preventDefault();   // 按鈕在卡片標頭（summary）裡：只複製，不要連帶收合卡片
       const ok = await copyText(p.answer);
       b.textContent = ok ? '✓ 已複製' : '✗ 複製失敗';
       setTimeout(() => b.textContent = '複製回答', 1500);
     };
-    h.appendChild(b);
+    card.querySelector('summary').appendChild(b);
   });
 }
 $('fuChips').addEventListener('click', e => {
@@ -5167,6 +5215,26 @@ $('fuCopyBtn').addEventListener('click', async () => {
   if (ok) st.textContent = '✅ 追問 Prompt 已複製（含報告全文、原始數據與文字附件），可貼到 Gemini 等聊天機器人' +
     (fuFiles.some(f => f.kind !== 'text') ? '；圖片／PDF 無法隨文字複製，請在該機器人另行上傳' : '');
 });
+
+/* ── 報告輸出：.aiReport 面板把報告切成卡片（mdToCards）；其餘（追問的即時回答區）維持單一區塊 ── */
+// keep＝重繪同一份報告（串流逐步重繪、追問完成後重繪）→ 保留各卡片目前的展開／收合狀態
+function paintReport(el, md, keep) {
+  const was = keep ? [...el.querySelectorAll('details.rcard')].map(d => d.open) : [];
+  el.innerHTML = el.classList.contains('aiReport') ? mdToCards(md) : mdToHtml(md);
+  el.querySelectorAll('details.rcard').forEach((d, i) => { if (i < was.length) d.open = was[i]; });
+}
+//「全部收合／全部展開」：收合後只剩各章標題，當目錄用；按鈕文字跟著卡片狀態走
+function syncFoldBtn() {
+  const cards = [...$('aiOutput').querySelectorAll('details.rcard')], b = $('aiFoldBtn');
+  b.style.display = cards.length > 1 ? '' : 'none';
+  b.textContent = cards.some(d => d.open) ? '全部收合' : '全部展開';
+}
+$('aiFoldBtn').addEventListener('click', () => {
+  const cards = [...$('aiOutput').querySelectorAll('details.rcard')], open = !cards.some(d => d.open);
+  cards.forEach(d => { d.open = open; });
+  syncFoldBtn();
+});
+$('aiOutput').addEventListener('toggle', syncFoldBtn, true);   // toggle 事件不冒泡 → 用 capture 接住每張卡片的收合
 
 /* ── 極簡 Markdown 轉 HTML ── */
 function mdToHtml(md) {
@@ -5238,6 +5306,114 @@ function mdToHtml(md) {
   if (inQuote) html += '</blockquote>';
   if (inCode) html += '</pre>';
   return html;
+}
+/* ── 報告卡片化（純函式）：把報告 Markdown 依章節切成區塊，mdToCards 再轉成卡片 HTML ──
+   區塊：head＝報告抬頭（標題＋產生時間／模型／用量）；card＝一章一張（kind：sec 一般、key 重點（結論／操作計畫／行動清單）、
+   fu 追問、cite 引用來源、plain 第一章之前沒有標題的前言）；note＝章節後以分隔線隔開的免責聲明。
+   章節層級自動判斷：正文裡出現兩次以上的最淺標題層級（#～###）；正文完全沒有標題時，
+   退而接受依序編號的粗體行（「**1. 章名**」或「1. **章名**」）。追問的回答一則一張卡，回答裡的標題不再往下切。 */
+function reportCards(md) {
+  const lines = String(md || '').split('\n'), n = lines.length, blocks = [];
+  const HR = /^(-{3,}|\*{3,})$/, CN = '一二三四五六七八九十';
+  const skipBlank = k => { while (k < n && !lines[k].trim()) k++; return k; };
+  // 抬頭：reportHeader 的格式——「# 標題」＋「**產生時間：** …」＋分隔線
+  let i = 0;
+  const k1 = skipBlank(0), h1 = k1 < n && /^# (.+)$/.exec(lines[k1].trimEnd());
+  if (h1) {
+    const k2 = skipBlank(k1 + 1);
+    if (k2 < n && /^\*\*產生時間：\*\*/.test(lines[k2])) {
+      blocks.push({ type: 'head', title: h1[1].trim(), meta: lines[k2].trim().split(/\s*｜\s*/).filter(Boolean) });
+      i = skipBlank(k2 + 1);
+      if (i < n && HR.test(lines[i].trimEnd())) i++;
+    }
+  }
+  // 逐行標記：h 標題／fu 追問標題／cite 引用來源標記／hr 分隔線／code 程式碼區塊內（不解析）
+  const info = [];
+  let fence = false, mainEnd = n;   // mainEnd＝第一則追問的位置（之前是報告正文）
+  for (let j = i; j < n; j++) {
+    const line = lines[j].trimEnd();
+    let m;
+    if (line.trim().startsWith('```')) { fence = !fence; info[j] = { t: 'code' }; }
+    else if (fence) info[j] = { t: 'code' };
+    else if ((m = /^## 💬 追問 (\d+)[:：]?\s*(.*)$/.exec(line))) { info[j] = { t: 'fu', n: +m[1], title: m[2] }; if (mainEnd === n) mainEnd = j; }
+    else if ((m = /^\*\*📎\s*(引用來源.*?)\*\*\s*$/.exec(line))) info[j] = { t: 'cite', title: m[1].trim() };
+    else if ((m = /^(#{1,4})\s+(.*)/.exec(line))) info[j] = { t: 'h', level: m[1].length, title: m[2] };
+    else info[j] = { t: HR.test(line) ? 'hr' : '' };
+  }
+  const cnt = [0, 0, 0, 0];
+  for (let j = i; j < mainEnd; j++) if (info[j].t === 'h' && info[j].level <= 3) cnt[info[j].level]++;
+  const lvl = [1, 2, 3].find(l => cnt[l] >= 2) || [1, 2, 3].find(l => cnt[l] >= 1) || 0;
+  if (!lvl) {   // 正文沒有任何標題 → 依序編號（1、2、3…）的粗體行當章節標題；編號不連續的（章節內的清單）不算
+    const numOf = s => /^\d+$/.test(s) ? +s : s.length === 1 ? CN.indexOf(s) + 1 : s[0] === '十' ? 11 + CN.indexOf(s[1]) : 0;
+    const cand = [];
+    for (let j = i; j < mainEnd; j++) {
+      if (info[j].t) continue;
+      const s = lines[j].trim();
+      const m = /^(\d{1,2})[.)、．]\s*\*\*([^*]+)\*\*[:：]?$/.exec(s) || /^\*\*(\d{1,2}|[一二三四五六七八九十]{1,2})[.)、．:：]\s*([^*]+)\*\*[:：]?$/.exec(s);
+      if (m && numOf(m[1]) === cand.length + 1) cand.push([j, m]);
+    }
+    if (cand.length >= 2) for (const [j, m] of cand) info[j] = { t: 'ph', no: m[1], title: m[2] };
+  }
+  // 比章節層級更淺的標題（AI 自己在正文開頭又寫一次的報告標題）不另開卡片，留在原處
+  const isStart = j => { const f = info[j]; return f.t === 'fu' || f.t === 'cite' || f.t === 'ph' || (f.t === 'h' && j < mainEnd && f.level === lvl); };
+  const unbold = s => s.trim().replace(/^\*\*(.+)\*\*$/, '$1').trim();
+  const mkCard = f => {
+    if (f.t === 'fu') return { type: 'card', kind: 'fu', fu: f.n, no: '問', title: `追問 ${f.n}` + (f.title ? `：${f.title}` : ''), body: [] };
+    if (f.t === 'cite') return { type: 'card', kind: 'cite', no: '', title: f.title, body: [] };
+    let title = unbold(f.title.replace(/\s+#+$/, '')), no = f.no || '';
+    if (!no) {   // 標題開頭的章節編號（1.／一、／第 1 章）抽出來當徽章；「1.5 倍」這類小數不算
+      const m = /^(\d{1,2})\s*[.、．)）:：]\s*(?!\d)(\S.*)$/.exec(title) || /^([一二三四五六七八九十]{1,3})\s*[、.．:：]\s*(\S.*)$/.exec(title) ||
+        /^第\s*([一二三四五六七八九十\d]{1,3})\s*[章節]\s*[、.．:：]?\s*(\S.*)$/.exec(title);
+      if (m) { no = m[1]; title = m[2]; }
+    }
+    title = unbold(title);
+    const key = /結論|總結|操作計畫|行動清單/.test(title) && !/分段總結/.test(title);
+    return { type: 'card', kind: key ? 'key' : 'sec', no, title, body: [] };
+  };
+  let cur = { type: 'card', kind: 'plain', no: '', title: '', body: [] };
+  const push = () => {
+    const b = cur.body;
+    while (b.length && !b[0].trim()) b.shift();
+    while (b.length && !b[b.length - 1].trim()) b.pop();
+    if (!b.length && (cur.type === 'note' || cur.kind === 'plain')) return;
+    if (cur.kind === 'plain' && blocks.length && b.length === 1 && /^#{1,3}\s/.test(b[0])) return;   // 抬頭之後 AI 又重複寫的一行報告標題
+    const out = { ...cur, body: b.join('\n') };
+    if (cur.kind === 'cite') out.count = b.filter(s => /^\s*(\d+[.)]|[-*])\s/.test(s)).length;
+    blocks.push(out);
+  };
+  for (let j = i; j < n; j++) {
+    if (isStart(j)) { push(); cur = mkCard(info[j]); continue; }
+    if (info[j].t === 'hr') {
+      let e = j + 1; while (e < n && !isStart(e)) e++;
+      const tail = [];
+      for (let q = j + 1; q < e; q++) if (info[q].t !== 'hr' && lines[q].trim()) tail.push(q);
+      if (!tail.length || !cur.body.some(s => s.trim())) continue;   // 緊接下一張卡、或在卡片最開頭的分隔線：卡片本身已經分隔，不必再畫線
+      // 分隔線後只剩短短的免責聲明 → 移出卡片當註記（免得「結論」卡的最後一行是制式聲明）
+      const text = tail.map(q => lines[q]).join('\n');
+      if (cur.kind !== 'plain' && tail.length <= 3 && text.length <= 400 && tail.every(q => !info[q].t) && /僅供參考|不構成.{0,6}建議|免責/.test(text)) {
+        push(); cur = { type: 'note', body: [] }; continue;
+      }
+    }
+    cur.body.push(lines[j]);
+  }
+  push();
+  return blocks;
+}
+function mdToCards(md) {
+  md = String(md || '');
+  const blocks = reportCards(md);
+  if (!blocks.some(b => b.type === 'head' || (b.type === 'card' && b.kind !== 'plain'))) return mdToHtml(md);   // 沒有可切的章節 → 維持單一區塊
+  const unwrap = h => h.replace(/^<p>|<\/p>$/g, '');
+  return '<div class="rcards">' + blocks.map(b => {
+    if (b.type === 'head') return `<header class="rcTitle">${mdToHtml('# ' + (b.title || '報告'))}<p class="rcMeta">${b.meta.map(s => `<span>${unwrap(mdToHtml(s))}</span>`).join('')}</p></header>`;
+    if (b.type === 'note') return `<div class="rcNote">${mdToHtml(b.body)}</div>`;
+    if (b.kind === 'plain') return `<div class="rcard plain"><div class="rcBody">${mdToHtml(b.body)}</div></div>`;
+    const no = b.no ? `<span class="rcNo">${b.no}</span>` : '';
+    const count = b.count ? `<span class="rcCount">${b.count} 筆</span>` : '';
+    // 引用來源預設收合（參考資料，點標頭展開）；其餘預設展開
+    return `<details class="rcard ${b.kind}"${b.kind === 'cite' ? '' : ' open'}${b.fu ? ` data-fu="${b.fu}"` : ''}>` +
+      `<summary>${no}${mdToHtml('## ' + (b.title || '—'))}${count}</summary><div class="rcBody">${mdToHtml(b.body)}</div></details>`;
+  }).join('') + '</div>';
 }
 
 /* ════════════════ 設定綁定 / 初始化 ════════════════ */
