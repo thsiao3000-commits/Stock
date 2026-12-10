@@ -43,9 +43,10 @@ check('設定、AI 花費統計、KOL 雷達不再是摺疊區', /<section id="s
 const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
 check('斷點：手機 <600、平板 600–1023、桌面 ≥1024', /@media \(max-width: 599px\)/.test(css) && /@media \(min-width: 600px\) and \(max-width: 1023px\)/.test(css) && /@media \(min-width: 1024px\)/.test(css));
 check('桌面雙欄 1.45fr 1fr、gap 20px', /\.cols\.wide \{ grid-template-columns: minmax\(0, 1\.45fr\) minmax\(0, 1fr\); \}/.test(css) && /\.cols \{[^}]*column-gap: 20px/.test(css));
-check('Tab Bar 高 56px 另加 safe-area', /#tabBar \{[^}]*height: calc\(56px \+ env\(safe-area-inset-bottom\)\)/.test(css) && /viewport-fit=cover/.test(html));
+// v2.14.6：Tab Bar 改矮——分頁列 56 → 50px，底部安全區只留四成（使用者覺得外螢幕的 Tab Bar 下方留白太多）
+check('Tab Bar 高＝分頁列 50px＋四成底部安全區', /:root \{ --tab-h: 50px; --tab-safe: calc\(env\(safe-area-inset-bottom\) \* \.4\); \}/.test(css) && /#tabBar \{[^}]*height: calc\(var\(--tab-h\) \+ var\(--tab-safe\)\);\s*padding-bottom: var\(--tab-safe\);/.test(css) && /viewport-fit=cover/.test(html));
 // v2.14.1：手機斷點的 main／footer 底部留白寫在基本規則之前，沒有 !important 會被後面的 padding 簡寫蓋掉
-check('手機：main 與頁尾的底部留白不被後面的規則蓋掉（避開 Tab Bar）', /@media \(max-width: 599px\) \{[^@]*main \{ padding-bottom: calc\(96px \+ env\(safe-area-inset-bottom\)\) !important; \}[^@]*footer \{ padding-bottom: calc\(76px \+ env\(safe-area-inset-bottom\)\) !important; \}/.test(css));
+check('手機：main 與頁尾的底部留白不被後面的規則蓋掉（避開 Tab Bar）', /@media \(max-width: 599px\) \{[^@]*main \{ padding-bottom: calc\(var\(--tab-h\) \+ 40px \+ var\(--tab-safe\)\) !important; \}[^@]*footer \{ padding-bottom: calc\(var\(--tab-h\) \+ 20px \+ var\(--tab-safe\)\) !important; \}/.test(css));
 // v2.14.2：關掉 iPhone Safari 橫向／摺疊機內螢幕的文字自動放大（設 100% 而非 none，保留手動縮放）
 check('關閉 Safari 文字自動放大（text-size-adjust: 100%）', /html \{ -webkit-text-size-adjust: 100%; text-size-adjust: 100%; \}/.test(css) && !/text-size-adjust: none/.test(css));
 check('觸控裝置最小高度 44px', /@media \(pointer: coarse\) \{[^}]*min-height: 44px/.test(css));
@@ -61,7 +62,7 @@ const iShell = css.indexOf('html, body { height: 100%; overflow: hidden;'), iShe
 const shell = iShell > 0 && iShellAt >= 0 && !css.slice(iShellAt, iShell).includes('}') ? css.slice(iShellAt, css.indexOf('\n  }', iShell)) : '';
 check('外殼版面只在觸控裝置啟用：文件不捲動、#scroller 捲動', /html, body \{ height: 100%; overflow: hidden;/.test(shell) && /body \{ display: flex; flex-direction: column; \}/.test(shell) && /#scroller \{ flex: 1 1 auto; min-height: 0; overflow-y: auto;/.test(shell));
 check('外殼版面下頂列與 Tab Bar 不用 sticky／fixed', /#appBar \{ position: relative; flex: none; \}/.test(shell) && /#tabBar \{ position: static; flex: none; \}/.test(shell));
-check('外殼版面：頁尾只留 20px（Tab Bar 不再蓋在上面），且寫在手機斷點規則之後', css.indexOf('@media (pointer: coarse) and (max-width: 599px) { footer { padding-bottom: 20px !important; } }') > css.indexOf('footer { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }'));
+check('外殼版面：頁尾只留 20px（Tab Bar 不再蓋在上面），且寫在手機斷點規則之後', css.indexOf('@media (pointer: coarse) and (max-width: 599px) { footer { padding-bottom: 20px !important; } }') > css.indexOf('footer { padding-bottom: calc(var(--tab-h) + 20px + var(--tab-safe)) !important; }'));
 check('列印時還原外殼版面', /@media print \{[\s\S]*html, body \{ height: auto; overflow: visible; \}[\s\S]*#scroller \{ overflow: visible; \}/.test(css));
 check('切分頁回頂端：整頁與 #scroller 都歸零', /if \(!\(opts && opts\.keepScroll\)\) \{ scrollTo\(0, 0\); \$\('scroller'\)\.scrollTop = 0; \}/.test(html));
 check('手機：明細取代列表、按鈕為「‹ 返回列表」', /#holdLayout\.hasDetail #sec2 \{ display: none; \}/.test(css) && html.includes('‹ 返回列表'));

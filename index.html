@@ -95,11 +95,13 @@
   #tabNav button.on { color: var(--accent); border-bottom-color: var(--accent); }
   #settingsBtn { display: none; margin-left: auto; align-self: center; background: none; cursor: pointer; }
   #settingsBtn.on { color: var(--accent); border-color: var(--accent); }
-  /* 底部 Tab Bar（手機／摺疊機）：五項，高 56px 另加 safe-area */
+  /* 底部 Tab Bar（手機／摺疊機）：五項。高度＝分頁列 --tab-h ＋ 底部安全區的四成 --tab-safe。
+     安全區不整塊留白：Home 指示條只佔最下方約 13px，整塊（約 34px）都空著會讓 Tab Bar 顯得太高（v2.14.6；原為 56px＋整塊安全區）。要調高度改這一行即可 */
+  :root { --tab-h: 50px; --tab-safe: calc(env(safe-area-inset-bottom) * .4); }
   #tabBar {
     display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-    grid-template-columns: repeat(5, 1fr); height: calc(56px + env(safe-area-inset-bottom));
-    padding-bottom: env(safe-area-inset-bottom); background: var(--panel); border-top: 1px solid var(--border);
+    grid-template-columns: repeat(5, 1fr); height: calc(var(--tab-h) + var(--tab-safe));
+    padding-bottom: var(--tab-safe); background: var(--panel); border-top: 1px solid var(--border);
   }
   #tabBar button { border-top: 2px solid transparent; margin-top: -1px; padding: 0; }
   #tabBar button.on { color: var(--accent); border-top-color: var(--accent); font-weight: 700; }
@@ -136,8 +138,8 @@
     #tabNav { display: none; }
     #settingsBtn { display: block; }
     #tabBar { display: grid; }
-    main { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
-    footer { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }   /* 同 main：不加會被後面的 footer { padding } 蓋掉，頁尾被 Tab Bar 遮住 */
+    main { padding-bottom: calc(var(--tab-h) + 40px + var(--tab-safe)) !important; }
+    footer { padding-bottom: calc(var(--tab-h) + 20px + var(--tab-safe)) !important; }   /* 同 main：不加會被後面的 footer { padding } 蓋掉，頁尾被 Tab Bar 遮住 */
     #holdLayout.hasDetail #sec2 { display: none; }
     .epClose .lblClose { display: none; }
     .epClose .lblBack { display: inline; }
@@ -146,8 +148,8 @@
   :root.fold #tabNav { display: none; }
   :root.fold #settingsBtn { display: block; }
   :root.fold #tabBar { display: grid; }
-  :root.fold main { max-width: none; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-  :root.fold footer { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  :root.fold main { max-width: none; padding-bottom: calc(var(--tab-h) + 40px + var(--tab-safe)); }
+  :root.fold footer { padding-bottom: calc(var(--tab-h) + 20px + var(--tab-safe)); }
   :root.fold .cols, :root.fold #holdLayout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   :root.fold #posTableWrap { display: none; }
   :root.fold #posCards { display: grid; }
@@ -1086,7 +1088,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'v2.14.5';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
+const APP_VERSION = 'v2.14.6';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
 const $  = id => document.getElementById(id);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
