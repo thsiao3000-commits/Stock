@@ -368,12 +368,27 @@
   footer { text-align: center; color: var(--muted); font-size: .78rem; padding: 0 20px 40px; }
   .empty { text-align: center; color: var(--muted); padding: 24px; }
   @media (max-width: 600px) { main { padding: 0 12px 40px; } #appBar { padding-left: 12px; padding-right: 12px; } section, details.box, .expandPanel { padding: 14px; } th, td { padding: 6px 7px; } table { font-size: .8rem; } }
+  /* 觸控裝置（手機、摺疊機、平板）用「App 外殼」版面：文件本身不捲動，頂列與底部 Tab Bar 是外殼裡不動的兩列，只有中間的 #scroller 捲動。
+     原因：iPhone Duo 在內螢幕捲動後摺回外螢幕，iOS 就不再更新 position: sticky／fixed 元素的位置，頂列與 Tab Bar 會跟著內容被捲走；
+     外殼版面不靠固定定位，所以不受影響。桌機（滑鼠）維持整頁捲動：鍵盤捲動、捲軸、重新整理後的捲動位置都照舊 */
+  @media (pointer: coarse) {
+    html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+    body { display: flex; flex-direction: column; }
+    #appBar { position: relative; flex: none; }
+    #tabBar { position: static; flex: none; }
+    #scroller { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
+    :root.fold footer { padding-bottom: 20px; }   /* Tab Bar 不再蓋在頁尾上：只留原本看得到的 20px 間距（76 − 56） */
+  }
+  @media (pointer: coarse) and (max-width: 599px) { footer { padding-bottom: 20px !important; } }
   /* 列印／存 PDF：白底黑字省墨，隱藏設定（含 API 金鑰）、按鈕、輸入欄與圖表 */
   @media print {
     :root, :root[data-theme] { --bg:#fff; --panel:#fff; --panel2:#f5f5f5; --border:#bbb; --text:#111; --muted:#555; --accent:#0b5cad; --up:#c0392b; --down:#1e8e5a; --gold:#8a6d1a;
       --on-accent:#fff; --panel3:#fff; --head:#fff; --code:#f2f2f2; --badge-tw:#1f6fb2; --badge-tw-bd:#9cc3e4; --badge-us:#8f6410; --badge-us-bd:#dcc48e; --badge-bond:#1e7a52; --badge-bond-bd:#9fd3bb;
       --bg-rgb:255,255,255; --accent-rgb:11,92,173; --gold-rgb:138,109,26; --up-rgb:192,57,43; --down-rgb:30,142,90; color-scheme: light; }
     body, header { background: #fff; }
+    html, body { height: auto; overflow: visible; }   /* 還原觸控裝置的外殼版面，否則只印得出第一個畫面 */
+    body { display: block; }
+    #scroller { overflow: visible; }
     button, input, select, textarea, label.field, .seg, .pw, .status, .hint, .legend,
     #setupBox, #addBox, #chartWrap, #perfChartWrap, #manualWrap, #appBar, #tabBar, #updBar, #onboardBox, .fuAsk, #fuLive { display: none !important; }
     section, details.box { border-color: #ccc; }
@@ -400,6 +415,8 @@
   </nav>
   <button type="button" id="settingsBtn" data-tab="settings">設定</button>
 </header>
+<!-- 觸控裝置上只有這一塊會捲動（見 CSS「App 外殼」）；桌機上它只是普通的區塊，整頁照常捲動 -->
+<div id="scroller">
 <div id="updBar" role="status">
   <span id="updText"></span>
   <button type="button" id="updBtn" class="primary">立即更新</button>
@@ -1053,6 +1070,12 @@
   </div>
 
 </main>
+<footer>
+  資料來源：台灣證券交易所（上市收盤）、<a href="https://finmindtrade.com" style="color:var(--muted)">FinMind</a>（上櫃）、Twelve Data（美股）、<a href="https://www.exchangerate-api.com" style="color:var(--muted)">Rates by Exchange Rate API</a>。
+  台股價格未還原除權息；債券市價為手動輸入。本工具僅供個人記錄與研究參考，不構成任何投資建議。
+  <br><span id="appVerFoot"></span>
+</footer>
+</div>
 <nav id="tabBar" aria-label="分頁">
   <button type="button" data-tab="home">總覽</button>
   <button type="button" data-tab="holdings">持倉</button>
@@ -1060,15 +1083,10 @@
   <button type="button" data-tab="watch">觀察</button>
   <button type="button" data-tab="perf">績效</button>
 </nav>
-<footer>
-  資料來源：台灣證券交易所（上市收盤）、<a href="https://finmindtrade.com" style="color:var(--muted)">FinMind</a>（上櫃）、Twelve Data（美股）、<a href="https://www.exchangerate-api.com" style="color:var(--muted)">Rates by Exchange Rate API</a>。
-  台股價格未還原除權息；債券市價為手動輸入。本工具僅供個人記錄與研究參考，不構成任何投資建議。
-  <br><span id="appVerFoot"></span>
-</footer>
 
 <script>
 'use strict';
-const APP_VERSION = 'v2.14.4';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
+const APP_VERSION = 'v2.14.5';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
 const $  = id => document.getElementById(id);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1090,7 +1108,7 @@ function showTab(name, opts) {
   $$('.tab').forEach(el => el.classList.toggle('on', el.dataset.tab === curTab));
   $$('[data-tab]:not(.tab)').forEach(b => { const on = b.dataset.tab === curTab; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   try { localStorage.setItem(TAB_KEY, curTab); } catch (_) {}
-  if (!(opts && opts.keepScroll)) scrollTo(0, 0);
+  if (!(opts && opts.keepScroll)) { scrollTo(0, 0); $('scroller').scrollTop = 0; }   // 桌機捲的是整頁，觸控裝置捲的是 #scroller（外殼版面）
   // 隱藏中的分頁量不到寬度：切過來才重畫圖表、重算表格捲動陰影
   if (curTab === 'ai') drawChart();
   if (curTab === 'perf') drawPerfChart();
@@ -5918,6 +5936,12 @@ window.addEventListener('pageshow', e => { if (e.persisted) checkForUpdate(); })
   const syncFold = () => { document.documentElement.classList.toggle('fold', !!(foldMq && foldMq.matches)); if (perfData) drawPerfChart(); drawChart(); };
   if (foldMq && foldMq.addEventListener) foldMq.addEventListener('change', syncFold);
   syncFold();
+  // 外殼版面（觸控裝置）下文件本身不該有捲動位移。iOS 叫出鍵盤時會把整頁往上推，鍵盤收起後偶爾不推回來 → 焦點離開輸入欄後歸位
+  const shellMq = window.matchMedia ? matchMedia('(pointer: coarse)') : null;
+  document.addEventListener('focusout', () => {
+    if (!shellMq || !shellMq.matches) return;
+    setTimeout(() => { const a = document.activeElement; if (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) scrollTo(0, 0); }, 350);   // 350ms：等鍵盤收起的動畫結束
+  });
   // 頁內連結（引導卡的 Q0 等）：先切到目標所在分頁、展開對應摺疊區，再捲過去；不寫入網址 hash
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href^="#"]');

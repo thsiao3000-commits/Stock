@@ -51,7 +51,19 @@ check('關閉 Safari 文字自動放大（text-size-adjust: 100%）', /html \{ -
 check('觸控裝置最小高度 44px', /@media \(pointer: coarse\) \{[^}]*min-height: 44px/.test(css));
 check('摺疊機：偵測 horizontal-viewport-segments 並左右各一欄', /horizontal-viewport-segments: 2/.test(html) && /:root\.fold \.cols, :root\.fold #holdLayout \{ grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\); \}/.test(css));
 // v2.14.4：v2.14.3 曾依「觸控＋畫面尺寸」讓 iPhone Duo 展開後套用摺疊版面，使用者不喜歡而撤回——摺疊版面只認視窗區段，Duo 內螢幕維持平板版面
-check('摺疊機版面只認視窗區段，不依畫面尺寸猜測', !/FOLD_MQ/.test(html) && !/pointer: coarse\) and \((min|max)-(width|height)/.test(html) && /matchMedia\('\(horizontal-viewport-segments: 2\)'\)/.test(html));
+check('摺疊機版面只認視窗區段，不依畫面尺寸猜測', !/FOLD_MQ/.test(html) && /const foldMq = window\.matchMedia \? matchMedia\('\(horizontal-viewport-segments: 2\)'\) : null;/.test(html) && /classList\.toggle\('fold', !!\(foldMq && foldMq\.matches\)\)/.test(html));
+// v2.14.5：觸控裝置改用 App 外殼版面——頂列／#scroller（提示條＋main＋頁尾）／Tab Bar，不靠 position: sticky／fixed
+// （iPhone Duo 由內螢幕摺回外螢幕後，iOS 不再更新固定元素的位置，頂列與 Tab Bar 會被捲走）
+const iHead = body.indexOf('</header>'), iScr = body.indexOf('<div id="scroller">'), iUpd = body.indexOf('<div id="updBar"'), iMain = body.indexOf('<main>'),
+  iFoot = body.indexOf('<footer>'), iFootEnd = body.indexOf('</footer>'), iBar = body.indexOf('<nav id="tabBar"');
+check('外殼骨架：頂列 → #scroller（提示條、main、頁尾）→ Tab Bar', iHead < iScr && iScr < iUpd && iUpd < iMain && iMain < iFoot && /^<\/footer>\n<\/div>\n<nav id="tabBar"/.test(body.slice(iFootEnd)) && iFootEnd < iBar);
+const iShell = css.indexOf('html, body { height: 100%; overflow: hidden;'), iShellAt = css.lastIndexOf('@media (pointer: coarse) {', iShell);   // 前面還有一個 44px 觸控規則的同名區塊，要抓包住外殼規則的那一個
+const shell = iShell > 0 && iShellAt >= 0 && !css.slice(iShellAt, iShell).includes('}') ? css.slice(iShellAt, css.indexOf('\n  }', iShell)) : '';
+check('外殼版面只在觸控裝置啟用：文件不捲動、#scroller 捲動', /html, body \{ height: 100%; overflow: hidden;/.test(shell) && /body \{ display: flex; flex-direction: column; \}/.test(shell) && /#scroller \{ flex: 1 1 auto; min-height: 0; overflow-y: auto;/.test(shell));
+check('外殼版面下頂列與 Tab Bar 不用 sticky／fixed', /#appBar \{ position: relative; flex: none; \}/.test(shell) && /#tabBar \{ position: static; flex: none; \}/.test(shell));
+check('外殼版面：頁尾只留 20px（Tab Bar 不再蓋在上面），且寫在手機斷點規則之後', css.indexOf('@media (pointer: coarse) and (max-width: 599px) { footer { padding-bottom: 20px !important; } }') > css.indexOf('footer { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }'));
+check('列印時還原外殼版面', /@media print \{[\s\S]*html, body \{ height: auto; overflow: visible; \}[\s\S]*#scroller \{ overflow: visible; \}/.test(css));
+check('切分頁回頂端：整頁與 #scroller 都歸零', /if \(!\(opts && opts\.keepScroll\)\) \{ scrollTo\(0, 0\); \$\('scroller'\)\.scrollTop = 0; \}/.test(html));
 check('手機：明細取代列表、按鈕為「‹ 返回列表」', /#holdLayout\.hasDetail #sec2 \{ display: none; \}/.test(css) && html.includes('‹ 返回列表'));
 check('列印時隱藏導覽', /@media print[\s\S]*#appBar, #tabBar/.test(css));
 
