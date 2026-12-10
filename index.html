@@ -95,9 +95,10 @@
   #tabNav button.on { color: var(--accent); border-bottom-color: var(--accent); }
   #settingsBtn { display: none; margin-left: auto; align-self: center; background: none; cursor: pointer; }
   #settingsBtn.on { color: var(--accent); border-color: var(--accent); }
-  /* 底部 Tab Bar（手機／摺疊機）：五項。高度＝分頁列 --tab-h ＋ 底部安全區的四成 --tab-safe。
-     安全區不整塊留白：Home 指示條只佔最下方約 13px，整塊（約 34px）都空著會讓 Tab Bar 顯得太高（v2.14.6；原為 56px＋整塊安全區）。要調高度改這一行即可 */
-  :root { --tab-h: 50px; --tab-safe: calc(env(safe-area-inset-bottom) * .4); }
+  /* 底部 Tab Bar（手機／摺疊機）：五項。高度＝分頁列 --tab-h ＋ 底部安全區的兩成 --tab-safe。
+     安全區不整塊留白：Home 指示條只佔最下方約 13px，整塊（約 34px）都空著會讓 Tab Bar 顯得太高。
+     歷程：原為 56px＋整塊安全區 → v2.14.6 50px＋四成 → v2.14.7 44px＋兩成（44px 是觸控項目的最小高度，不要再小）。要調高度改這一行即可 */
+  :root { --tab-h: 44px; --tab-safe: calc(env(safe-area-inset-bottom) * .2); }
   #tabBar {
     display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
     grid-template-columns: repeat(5, 1fr); height: calc(var(--tab-h) + var(--tab-safe));
@@ -1088,7 +1089,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'v2.14.6';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
+const APP_VERSION = 'v2.14.7';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
 const $  = id => document.getElementById(id);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
