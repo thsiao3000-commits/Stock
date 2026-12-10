@@ -44,6 +44,8 @@ const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
 check('斷點：手機 <600、平板 600–1023、桌面 ≥1024', /@media \(max-width: 599px\)/.test(css) && /@media \(min-width: 600px\) and \(max-width: 1023px\)/.test(css) && /@media \(min-width: 1024px\)/.test(css));
 check('桌面雙欄 1.45fr 1fr、gap 20px', /\.cols\.wide \{ grid-template-columns: minmax\(0, 1\.45fr\) minmax\(0, 1fr\); \}/.test(css) && /\.cols \{[^}]*column-gap: 20px/.test(css));
 check('Tab Bar 高 56px 另加 safe-area', /#tabBar \{[^}]*height: calc\(56px \+ env\(safe-area-inset-bottom\)\)/.test(css) && /viewport-fit=cover/.test(html));
+// v2.14.1：手機斷點的 main／footer 底部留白寫在基本規則之前，沒有 !important 會被後面的 padding 簡寫蓋掉
+check('手機：main 與頁尾的底部留白不被後面的規則蓋掉（避開 Tab Bar）', /@media \(max-width: 599px\) \{[^@]*main \{ padding-bottom: calc\(96px \+ env\(safe-area-inset-bottom\)\) !important; \}[^@]*footer \{ padding-bottom: calc\(76px \+ env\(safe-area-inset-bottom\)\) !important; \}/.test(css));
 check('觸控裝置最小高度 44px', /@media \(pointer: coarse\) \{[^}]*min-height: 44px/.test(css));
 check('摺疊機：偵測 horizontal-viewport-segments 並左右各一欄', /horizontal-viewport-segments: 2/.test(html) && /:root\.fold \.cols, :root\.fold #holdLayout \{ grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\); \}/.test(css));
 check('手機：明細取代列表、按鈕為「‹ 返回列表」', /#holdLayout\.hasDetail #sec2 \{ display: none; \}/.test(css) && html.includes('‹ 返回列表'));

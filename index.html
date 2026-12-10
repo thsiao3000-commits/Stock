@@ -135,7 +135,7 @@
     #settingsBtn { display: block; }
     #tabBar { display: grid; }
     main { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
-    footer { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+    footer { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }   /* 同 main：不加會被後面的 footer { padding } 蓋掉，頁尾被 Tab Bar 遮住 */
     #holdLayout.hasDetail #sec2 { display: none; }
     .epClose .lblClose { display: none; }
     .epClose .lblBack { display: inline; }
@@ -1066,7 +1066,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'v2.14.0';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
+const APP_VERSION = 'v2.14.1';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
 const $  = id => document.getElementById(id);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
