@@ -46,6 +46,8 @@ check('桌面雙欄 1.45fr 1fr、gap 20px', /\.cols\.wide \{ grid-template-colum
 check('Tab Bar 高 56px 另加 safe-area', /#tabBar \{[^}]*height: calc\(56px \+ env\(safe-area-inset-bottom\)\)/.test(css) && /viewport-fit=cover/.test(html));
 // v2.14.1：手機斷點的 main／footer 底部留白寫在基本規則之前，沒有 !important 會被後面的 padding 簡寫蓋掉
 check('手機：main 與頁尾的底部留白不被後面的規則蓋掉（避開 Tab Bar）', /@media \(max-width: 599px\) \{[^@]*main \{ padding-bottom: calc\(96px \+ env\(safe-area-inset-bottom\)\) !important; \}[^@]*footer \{ padding-bottom: calc\(76px \+ env\(safe-area-inset-bottom\)\) !important; \}/.test(css));
+// v2.14.2：關掉 iPhone Safari 橫向／摺疊機內螢幕的文字自動放大（設 100% 而非 none，保留手動縮放）
+check('關閉 Safari 文字自動放大（text-size-adjust: 100%）', /html \{ -webkit-text-size-adjust: 100%; text-size-adjust: 100%; \}/.test(css) && !/text-size-adjust: none/.test(css));
 check('觸控裝置最小高度 44px', /@media \(pointer: coarse\) \{[^}]*min-height: 44px/.test(css));
 check('摺疊機：偵測 horizontal-viewport-segments 並左右各一欄', /horizontal-viewport-segments: 2/.test(html) && /:root\.fold \.cols, :root\.fold #holdLayout \{ grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\); \}/.test(css));
 check('手機：明細取代列表、按鈕為「‹ 返回列表」', /#holdLayout\.hasDetail #sec2 \{ display: none; \}/.test(css) && html.includes('‹ 返回列表'));

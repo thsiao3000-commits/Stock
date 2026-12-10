@@ -61,6 +61,8 @@
     --font-num: "Noto Sans TC", -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;   /* 數字與金額：與內文同字型，另以 tabular-nums 對齊 */
   }
   * { box-sizing: border-box; }
+  /* iPhone 橫向與摺疊機內螢幕：Safari 預設會自動放大長段文字（按鈕、分頁標籤不放大），字級比例因此跑掉。固定 100% 關掉自動放大，手動縮放不受影響 */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body {
     margin: 0; background: var(--bg); color: var(--text);
     font-family: var(--font-sans);
@@ -1066,7 +1068,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'v2.14.1';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
+const APP_VERSION = 'v2.14.2';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
 const $  = id => document.getElementById(id);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
