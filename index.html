@@ -142,7 +142,7 @@
     .epClose .lblClose { display: none; }
     .epClose .lblBack { display: inline; }
   }
-  /* 摺疊機展開（JS 依 FOLD_MQ 偵測——兩個視窗區段，或觸控＋內螢幕尺寸——後加上 .fold）：導覽同手機，所有分頁左右各一欄 */
+  /* 摺疊機展開（JS 偵測 horizontal-viewport-segments: 2 後加上 .fold）：導覽同手機，所有分頁左右各一欄 */
   :root.fold #tabNav { display: none; }
   :root.fold #settingsBtn { display: block; }
   :root.fold #tabBar { display: grid; }
@@ -1068,7 +1068,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'v2.14.3';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
+const APP_VERSION = 'v2.14.4';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
 const $  = id => document.getElementById(id);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -5912,18 +5912,11 @@ window.addEventListener('pageshow', e => { if (e.persisted) checkForUpdate(); })
   if (localStorage.getItem(DEMO_FLAG)) $('demoBar').style.display = 'flex';
   // 分頁導覽：頂部列（PC／iPad）、「設定」按鈕與底部 Tab Bar（手機／摺疊機）共用 data-tab
   $$('[data-tab]:not(.tab)').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
-  // 摺疊機展開就加上 .fold。標準做法是偵測左右兩個視窗區段（半摺的書本姿勢、雙螢幕機型）；都不符合就退回寬度斷點。
-  // 無摺痕的摺疊機（如 iPhone Duo）攤平時只回報一個區段，且 Safari 27.1 的 Viewport Segments API 預設關閉，所以另外依「觸控＋畫面尺寸」判斷：
-  //   寬 760–1023、高 500–800 ＝ 展開後橫向的內螢幕（Duo：867–951 × 585–669），夠放兩欄手機寬度的內容。
-  //   不會符合的：一般手機橫向（高 ≤440）、iPad 直向（高 ≥950）、iPad 橫向與桌機（寬 ≥1024 或滑鼠）、
-  //   內螢幕轉成直向（Duo：669 寬，兩欄太窄 → 維持平板版面）
-  const FOLD_MQ = [
-    '(horizontal-viewport-segments: 2)',
-    '(pointer: coarse) and (min-width: 760px) and (max-width: 1023px) and (min-height: 500px) and (max-height: 800px)',
-  ];
-  const foldMqs = window.matchMedia ? FOLD_MQ.map(q => matchMedia(q)) : [];
-  const syncFold = () => { document.documentElement.classList.toggle('fold', foldMqs.some(m => m.matches)); if (perfData) drawPerfChart(); drawChart(); };
-  foldMqs.forEach(m => { if (m.addEventListener) m.addEventListener('change', syncFold); });
+  // 摺疊機展開：偵測到左右兩個視窗區段就加上 .fold（不支援的瀏覽器退回寬度斷點）
+  // 刻意只認視窗區段、不依畫面尺寸猜測：v2.14.3 曾讓 iPhone Duo 展開後（觸控、寬 760–1023）套用摺疊版面，使用者不喜歡，v2.14.4 撤回；Duo 內螢幕維持平板版面
+  const foldMq = window.matchMedia ? matchMedia('(horizontal-viewport-segments: 2)') : null;
+  const syncFold = () => { document.documentElement.classList.toggle('fold', !!(foldMq && foldMq.matches)); if (perfData) drawPerfChart(); drawChart(); };
+  if (foldMq && foldMq.addEventListener) foldMq.addEventListener('change', syncFold);
   syncFold();
   // 頁內連結（引導卡的 Q0 等）：先切到目標所在分頁、展開對應摺疊區，再捲過去；不寫入網址 hash
   document.addEventListener('click', e => {

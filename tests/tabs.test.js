@@ -50,25 +50,8 @@ check('手機：main 與頁尾的底部留白不被後面的規則蓋掉（避�
 check('關閉 Safari 文字自動放大（text-size-adjust: 100%）', /html \{ -webkit-text-size-adjust: 100%; text-size-adjust: 100%; \}/.test(css) && !/text-size-adjust: none/.test(css));
 check('觸控裝置最小高度 44px', /@media \(pointer: coarse\) \{[^}]*min-height: 44px/.test(css));
 check('摺疊機：偵測 horizontal-viewport-segments 並左右各一欄', /horizontal-viewport-segments: 2/.test(html) && /:root\.fold \.cols, :root\.fold #holdLayout \{ grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\); \}/.test(css));
-// v2.14.3：無摺痕的摺疊機（iPhone Duo）攤平時只有一個視窗區段 → 另依「觸控＋畫面尺寸」判斷。用各裝置的實際視窗尺寸驗證 FOLD_MQ
-const FOLD_MQ = new Function('return ' + html.match(/const FOLD_MQ = (\[[\s\S]*?\]);/)[1])();
-const mqMatch = (q, d) => q.split(' and ').every(t => {
-  const m = t.match(/^\((pointer|min-width|max-width|min-height|max-height|horizontal-viewport-segments): ([\w.]+?)(px)?\)$/);
-  if (!m) throw new Error('看不懂的媒體查詢條件：' + t);
-  const [, f, v] = m;
-  return f === 'pointer' ? (v === 'coarse') === !!d.touch
-    : f === 'horizontal-viewport-segments' ? (d.seg || 1) === +v
-    : f === 'min-width' ? d.w >= +v : f === 'max-width' ? d.w <= +v
-    : f === 'min-height' ? d.h >= +v : d.h <= +v;
-});
-const isFold = d => FOLD_MQ.some(q => mqMatch(q, d));
-const T = (w, h) => ({ w, h, touch: true });
-check('摺疊機版面：iPhone Duo 展開後橫向（主畫面 App 867×669、Safari 951×585／620）', [T(867, 669), T(951, 585), T(951, 620)].every(isFold));
-check('摺疊機版面：回報兩個視窗區段時不看尺寸', isFold({ w: 900, h: 700, seg: 2 }) && isFold({ w: 1200, h: 800, seg: 2 }));
-check('摺疊機版面不套用：Duo 外螢幕（直向、橫向）與內螢幕並排兩視窗', ![T(373, 678), T(382, 580), T(594, 368), T(385, 571)].some(isFold));
-check('摺疊機版面不套用：Duo 展開後轉直向（669 寬，兩欄太窄）', ![T(669, 867), T(669, 902)].some(isFold));
-check('摺疊機版面不套用：一般 iPhone 橫向、iPad 直向與橫向', ![T(932, 430), T(956, 440), T(744, 1026), T(810, 1006), T(768, 950), T(1024, 768), T(1133, 744)].some(isFold));
-check('摺疊機版面不套用：桌機視窗縮到同樣大小（滑鼠）', !isFold({ w: 900, h: 669 }) && !isFold({ w: 951, h: 620 }));
+// v2.14.4：v2.14.3 曾依「觸控＋畫面尺寸」讓 iPhone Duo 展開後套用摺疊版面，使用者不喜歡而撤回——摺疊版面只認視窗區段，Duo 內螢幕維持平板版面
+check('摺疊機版面只認視窗區段，不依畫面尺寸猜測', !/FOLD_MQ/.test(html) && !/pointer: coarse\) and \((min|max)-(width|height)/.test(html) && /matchMedia\('\(horizontal-viewport-segments: 2\)'\)/.test(html));
 check('手機：明細取代列表、按鈕為「‹ 返回列表」', /#holdLayout\.hasDetail #sec2 \{ display: none; \}/.test(css) && html.includes('‹ 返回列表'));
 check('列印時隱藏導覽', /@media print[\s\S]*#appBar, #tabBar/.test(css));
 
