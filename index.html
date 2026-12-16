@@ -1092,7 +1092,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'v2.16.1';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
+const APP_VERSION = 'v2.16.2';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
 const $  = id => document.getElementById(id);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1851,7 +1851,7 @@ function extractPlanLevels(md, lastPrice) {
     const action = cells[ai].match(ACT)[1];
     cell++;
     let first = true;
-    for (const clause of cells[ai + 1].split(/[；;。，]|,(?!\d)|[①②③④⑤⑥]|或/)) {
+    for (const clause of cells[ai + 1].split(/[；;。，]|,(?!\d)|[\u2460-\u2473]|或/)) {
       const nums = (clause.replace(PLAN_NOISE, ' ').match(new RegExp(PLAN_NUM, 'g')) || []).map(x => parseFloat(x.replace(/,/g, ''))).filter(v => v > 0);
       if (!nums.length) continue;
       if (first || PLAN_TRIGGER.test(clause)) for (const price of nums.slice(0, 2)) cand.push({ price, action, clause, cell });
