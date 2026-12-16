@@ -1092,7 +1092,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'v2.16.0';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
+const APP_VERSION = 'v2.16.1';   // 版本（單一來源：注入畫面、亦寫進報告開頭）
 const $  = id => document.getElementById(id);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1820,27 +1820,57 @@ function dropProbChapter(md) {
   }
   return out.join('\n');
 }
-// 從 AI 報告的「操作計畫表」抓價位：找動作欄（加碼／減碼／停損…）那一列，取隔壁條件欄裡的數字
+// 從 AI 報告的「操作計畫表」抓價位：找動作欄（加碼／減碼／停損…）那一列，取隔壁條件欄裡的價位。
+// 條件欄常夾雜不是價位的數字（量比、股數、試算的損益金額、均價、日期），所以分四層過濾：
+//  1. 先把條件欄切成子句（；，或 ①②），方向只看數字所在的那個子句，不被同一格別的條件影響；
+//  2. 去掉帶單位或指標名的數字（PLAN_NOISE）；
+//  3. 只取「第一個有數字的子句」與「帶觸發字眼（跌破、站回、觸及…）的子句」，補充說明的子句（以 X 試算、新均價約 Y）不取；
+//  4. 價位須落在現價的 1/3～3 倍內（沒有現價時用候選價位的中位數），量比 1、合計金額 202,400 這類差一個數量級的數字就此排除。
+const PLAN_NUM = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?`;
+const PLAN_NOISE = new RegExp([
+  String.raw`\d{4}[-/.]\d{1,2}[-/.]\d{1,2}`,                         // 日期 2026-12-16
+  String.raw`20\d{2}\s*(?:Q[1-4]|H[12]|年)|Q[1-4]`,                   // 年度、季度
+  String.raw`E?MA\s*\d+`,                                             // MA60、EMA20
+  `${PLAN_NUM}\\s*[%％]`,                                             // 百分比
+  `${PLAN_NUM}\\s*(?:日|天|週|周|個|月|季(?!線)|年|檔|成|倍|股|張|次|根|筆|口|萬|億|交易日|分之|\\/\\s*\\d+)`,   // 期間、數量、分數
+  String.raw`(?:第|前)\s*\d{1,2}(?![\d,.])`,                           // 第 2 段、前 3 大
+  `(?:量比|RSI|KD|K\\s*值|D\\s*值|乖離率?|本益比|PER|PBR|殖利率|ATR)\\s*(?:[（(]\\d+[)）])?\\s*(?:[<>≤≥＜＞=＝]|大於|小於|高於|低於|超過|不足|跌破|突破|站上|回到|降至|升至|來到|達)?\\s*${PLAN_NUM}`,   // 指標讀數
+  `[+＋\\-−]\\s*(?:NT\\$|US\\$|\\$)\\s*${PLAN_NUM}`,                  // 帶正負號的金額 +US$465
+  `(?:獲利|虧損|損失|賺|賠|實現|合計|總計)\\s*(?:約|近|達|超過)?\\s*[+＋\\-−]?\\s*(?:(?:NT\\$|US\\$|\\$)\\s*${PLAN_NUM}|${PLAN_NUM}\\s*(?:元|美元))`,   // 損益金額
+].join('|'), 'gi');
+const PLAN_TRIGGER = /跌破|失守|以下|低於|停損|突破|站上|站穩|以上|漲破|高於|站回|回測|回檔|回落|拉回|反彈|觸及|漲至|漲到|續漲|跌至|跌到|守住|不破|上看|目標/;
 function extractPlanLevels(md, lastPrice) {
-  const out = [], seen = new Set();
   const ACT = /(停損|停利|減碼|加碼|續抱|出場|買進|進場|觀望)/;
+  const cand = [];   // { price, action, clause, cell }
+  let cell = 0;
   for (const line of dropProbChapter(md).split('\n')) {
     if (!/^\s*\|/.test(line) || /^\s*\|[\s:|-]+\|\s*$/.test(line)) continue;
     const cells = line.split('|').slice(1, -1).map(c => c.replace(/\*\*/g, '').trim());
     const ai = cells.findIndex(c => c.length <= 12 && ACT.test(c));
     if (ai < 0 || ai + 1 >= cells.length) continue;
     const action = cells[ai].match(ACT)[1];
-    const cond = cells[ai + 1];
-    const clean = cond.replace(/MA\s*\d+|EMA\s*\d+|\d+(\.\d+)?\s*[%％]|\d+\s*(?:日|天|週|周|個月|月|年|檔|成|倍|股|張|次|分之|\/\s*\d)|(?:第|近|約|前)\s*\d+/gi, ' ');
-    const nums = (clean.match(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g) || []).map(x => parseFloat(x.replace(/,/g, ''))).filter(v => v > 0);
-    for (const price of nums.slice(0, 2)) {
-      let dir = /跌破|失守|以下|低於|停損/.test(cond) ? 'below' : /突破|站上|站穩|以上|漲破|高於/.test(cond) ? 'above' : null;
-      if (!dir) dir = lastPrice > 0 ? (price < lastPrice ? 'below' : 'above') : (/停損|減碼|出場|加碼|買進|進場/.test(action) ? 'below' : 'above');
-      const key = dir + price;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      out.push({ price, dir, action, note: `來自 AI 操作計畫表：${action}條件` });
+    cell++;
+    let first = true;
+    for (const clause of cells[ai + 1].split(/[；;。，]|,(?!\d)|[①②③④⑤⑥]|或/)) {
+      const nums = (clause.replace(PLAN_NOISE, ' ').match(new RegExp(PLAN_NUM, 'g')) || []).map(x => parseFloat(x.replace(/,/g, ''))).filter(v => v > 0);
+      if (!nums.length) continue;
+      if (first || PLAN_TRIGGER.test(clause)) for (const price of nums.slice(0, 2)) cand.push({ price, action, clause, cell });
+      first = false;
     }
+  }
+  const sorted = cand.map(c => c.price).sort((a, b) => a - b);
+  const ref = lastPrice > 0 ? lastPrice : sorted.length ? sorted[sorted.length >> 1] : 0;
+  const out = [], seen = new Set(), perCell = {};
+  for (const { price, action, clause, cell: ci } of cand) {
+    if (ref > 0 && (price < ref / 3 || price > ref * 3)) continue;
+    if ((perCell[ci] || 0) >= 4) continue;   // 一格最多 4 個價位
+    perCell[ci] = (perCell[ci] || 0) + 1;
+    let dir = /跌破|失守|以下|低於|停損/.test(clause) ? 'below' : /突破|站上|站穩|以上|漲破|高於/.test(clause) ? 'above' : null;
+    if (!dir) dir = lastPrice > 0 ? (price < lastPrice ? 'below' : 'above') : (/停損|減碼|出場|加碼|買進|進場/.test(action) ? 'below' : 'above');
+    const key = dir + price;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ price, dir, action, note: `來自 AI 操作計畫表：${action}條件` });
   }
   return out;
 }
